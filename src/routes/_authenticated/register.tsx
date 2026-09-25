@@ -1,0 +1,538 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
+import {
+  ClipboardCheck,
+  ClipboardList,
+  Flame,
+  LayoutGrid,
+  Lock,
+  MessageSquare,
+  Monitor,
+  Printer,
+  Save,
+  Siren,
+  StickyNote,
+  Undo2,
+  Utensils,
+  Video,
+  X,
+} from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { EmptyState, PageHeader } from "@/components/AppShell";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  MARK_CODES,
+  PERIODS,
+  attendanceQuery,
+  classRosterQuery,
+  classesQuery,
+  fullName,
+  markTone,
+  today,
+  type Student,
+} from "@/lib/mis";
+import { useAuth } from "@/lib/useAuth";
+
+export const Route = createFileRoute("/_authenticated/register")({
+  head: () => ({
+    meta: [
+      { title: "Class register — VerdantMIS" },
+      { name: "description", content: "Take multi-period registers with live attendance counts." },
+      { property: "og:title", content: "Class register — VerdantMIS" },
+      { property: "og:description", content: "Take multi-period registers with live attendance counts." },
+      { name: "robots", content: "noindex" },
+    ],
+  }),
+  component: RegisterPage,
+});
+
+const CODES = MARK_CODES.map((m) => m.code) as string[];
+
+function cycle(code: string | undefined) {
+  if (!code) return CODES[0];
+  const i = CODES.indexOf(code);
+  if (i === CODES.length - 1) return undefined;
+  return CODES[i + 1];
+}
+
+type MarkMap = Record<string, { code: string; late: number }>;
+
+function key(studentId: string, period: number) {
+  return `${studentId}:${period}`;
+}
+
+function RegisterPage() {
+  const qc = useQueryClient();
+  const { user, fullName: teacherName } = useAuth();
+  const classes = useQuery(classesQuery);
+  const [classId, setClassId] = useState<string | null>(null);
+  const [date, setDate] = useState(today());
+  const [activePeriod, setActivePeriod] = useState(1);
+  const [projector, setProjector] = useState(false);
+  const [newInterface, setNewInterface] = useState(true);
+  const [selected, setSelected] = useState<Student | null>(null);
+  const [marks, setMarks] = useState<MarkMap>({});
+  const [dirty, setDirty] = useState(false);
+
+  const currentClass = classes.data?.find((c) => c.id === classId) ?? null;
+  const roster = useQuery(classRosterQuery(classId));
+  const attendance = useQuery(attendanceQuery(classId, date));
+
+  useEffect(() => {
+    if (!classId && classes.data?.length) setClassId(classes.data[0].id);
+  }, [classes.data, classId]);
+
+  const loaded = useMemo(() => {
+    const map: MarkMap = {};
+    for (const r of attendance.data ?? []) {
+      map[key(r.student_id, r.period)] = { code: r.mark_code, late: r.late_minutes };
+    }
+    return map;
+  }, [attendance.data]);
+
+  useEffect(() => {
+    setMarks(loaded);
+    setDirty(false);
+  }, [loaded]);
+
+  const presentCount = (roster.data ?? []).filter((s) => {
+    const m = marks[key(s.id, activePeriod)];
+    return m && ["/", "\\", "L"].includes(m.code);
+  }).length;
+
+  const setMark = (studentId: string, period: number, code: string | undefined) => {
+    setMarks((prev) => {
+      const next = { ...prev };
+      const k = key(studentId, period);
+      if (!code) delete next[k];
+      else next[k] = { code, late: code === "L" ? prev[k]?.late || 5 : 0 };
+      return next;
+    });
+    setDirty(true);
+  };
+
+  const save = useMutation({
+    mutationFn: async () => {
+      if (!classId) return;
+      const rows = Object.entries(marks).map(([k, v]) => {
+        const [studentId, period] = k.split(":");
+        return {
+          student_id: studentId,
+          class_id: classId,
+          date,
+          period: Number(period),
+          mark_code: v.code,
+          late_minutes: v.late,
+          recorded_by: user?.id ?? null,
+        };
+      });
+      const removed = Object.keys(loaded).filter((k) => !marks[k]);
+      for (const k of removed) {
+        const [studentId, period] = k.split(":");
+        const { error } = await supabase
+          .from("attendance_records")
+          .delete()
+          .eq("student_id", studentId)
+          .eq("date", date)
+          .eq("period", Number(period));
+        if (error) throw error;
+      }
+      if (rows.length) {
+        const { error } = await supabase
+          .from("attendance_records")
+          .upsert(rows, { onConflict: "student_id,date,period" });
+        if (error) throw error;
+      }
+    },
+    onSuccess: () => {
+      toast.success("Register saved");
+      setDirty(false);
+      qc.invalidateQueries({ queryKey: ["attendance"] });
+      qc.invalidateQueries({ queryKey: ["attendance-today"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const markAllPresent = () => {
+    const next = { ...marks };
+    for (const s of roster.data ?? []) next[key(s.id, activePeriod)] = { code: "/", late: 0 };
+    setMarks(next);
+    setDirty(true);
+  };
+
+  const logBehaviour = useMutation({
+    mutationFn: async ({ student, type }: { student: Student; type: "Positive" | "Negative" }) => {
+      const { error } = await supabase.from("behaviour_events").insert({
+        student_id: student.id,
+        class_id: classId,
+        type,
+        points: type === "Positive" ? 1 : -1,
+        category: type === "Positive" ? "Praise point" : "Classroom incident",
+        logged_by: user?.id ?? null,
+      });
+      if (error) throw error;
+    },
+    onSuccess: (_d, v) => {
+      toast.success(`${v.type} point logged for ${v.student.first_name}`);
+      qc.invalidateQueries({ queryKey: ["house-points"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  if (!classes.data?.length) {
+    return (
+      <>
+        <PageHeader title="Class register" />
+        <div className="p-4 lg:p-6">
+          <EmptyState
+            icon={ClipboardCheck}
+            title="No classes to register yet"
+            description="Create a teaching class and enrol students, then you can take registers here."
+            actions={
+              <Button asChild>
+                <Link to="/classes">Create a class</Link>
+              </Button>
+            }
+          />
+        </div>
+      </>
+    );
+  }
+
+  const quickTools = [
+    { label: "Dinner", icon: Utensils },
+    { label: "Add Note", icon: StickyNote },
+    { label: "Comment", icon: MessageSquare },
+    { label: "Assessment", icon: ClipboardList },
+    { label: "Protect", icon: Lock },
+    { label: "Video", icon: Video },
+  ];
+
+  return (
+    <div className={projector ? "text-base" : ""}>
+      {/* Action toolbar */}
+      <div className="no-print sticky top-0 z-20 border-b border-border bg-card">
+        <div className="flex flex-wrap items-center gap-2 px-4 py-3 lg:px-6">
+          <Button onClick={() => save.mutate()} disabled={!dirty || save.isPending}>
+            <Save className="size-4" /> Save
+          </Button>
+          <Button variant="outline" asChild>
+            <Link to="/dashboard">
+              <X className="size-4" /> Close
+            </Link>
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => {
+              setMarks(loaded);
+              setDirty(false);
+            }}
+            disabled={!dirty}
+          >
+            <Undo2 className="size-4" /> Undo
+          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline">Actions</Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start">
+              <DropdownMenuItem onClick={markAllPresent}>Mark all present</DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={() => {
+                  setMarks({});
+                  setDirty(true);
+                }}
+              >
+                Clear all marks
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => window.print()}>Print blank register</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          <div className="ml-auto flex flex-wrap items-center gap-3">
+            <label className="flex items-center gap-2 text-xs">
+              <Switch checked={projector} onCheckedChange={setProjector} /> Projector mode
+            </label>
+            <label className="flex items-center gap-2 text-xs">
+              <Switch checked={newInterface} onCheckedChange={setNewInterface} /> New interface
+            </label>
+            <Button
+              variant="destructive"
+              size="sm"
+              onClick={() => toast.success("On-call request sent to the duty team")}
+            >
+              <Siren className="size-4" /> On-call
+            </Button>
+          </div>
+        </div>
+
+        {/* Metadata bar */}
+        <div className="flex flex-wrap items-center gap-3 border-t border-border px-4 py-3 lg:px-6">
+          <Select value={classId ?? undefined} onValueChange={(v) => setClassId(v)}>
+            <SelectTrigger className="w-52">
+              <SelectValue placeholder="Select class" />
+            </SelectTrigger>
+            <SelectContent>
+              {classes.data.map((c) => (
+                <SelectItem key={c.id} value={c.id}>
+                  {c.class_code} — {c.subject}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Input
+            type="date"
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+            className="w-40"
+          />
+          <Select value={String(activePeriod)} onValueChange={(v) => setActivePeriod(Number(v))}>
+            <SelectTrigger className="w-32">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {PERIODS.map((p) => (
+                <SelectItem key={p.num} value={String(p.num)}>
+                  {p.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Badge variant="secondary">Room {currentClass?.room_num ?? "—"}</Badge>
+          <Badge variant="secondary">{teacherName || "Staff"}</Badge>
+          <span className="text-sm font-semibold text-primary">
+            {presentCount} of {roster.data?.length ?? 0} Present
+          </span>
+          <div className="ml-auto flex gap-2">
+            <Button size="sm" variant="outline" onClick={markAllPresent}>
+              <ClipboardCheck className="size-4" /> Take register
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => window.print()}>
+              <Printer className="size-4" /> Print blank register
+            </Button>
+            <Button size="sm" variant="outline" asChild>
+              <Link to="/seating">
+                <LayoutGrid className="size-4" /> Seating plan
+              </Link>
+            </Button>
+          </div>
+        </div>
+
+        {/* Quick tools ribbon */}
+        <div className="flex flex-wrap items-center gap-1 border-t border-border bg-muted px-4 py-2 lg:px-6">
+          {quickTools.map((t) => (
+            <Button
+              key={t.label}
+              size="sm"
+              variant="ghost"
+              onClick={() => toast.info(`${t.label} — open a student row to record details`)}
+            >
+              <t.icon className="size-4" /> {t.label}
+            </Button>
+          ))}
+          <Button size="sm" variant="ghost" asChild>
+            <Link to="/behaviour">
+              <Flame className="size-4" /> Behaviour
+            </Link>
+          </Button>
+          <Button size="sm" variant="ghost" onClick={() => setProjector((p) => !p)}>
+            <Monitor className="size-4" /> Projector
+          </Button>
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-4 p-4 lg:flex-row lg:p-6">
+        <div className="min-w-0 flex-1">
+          {roster.data?.length ? (
+            <div className="overflow-x-auto rounded-lg border border-border bg-card shadow-card">
+              <table className="mis-grid">
+                <thead>
+                  <tr>
+                    <th className="sticky left-0 bg-muted">Student</th>
+                    {PERIODS.map((p) => (
+                      <th
+                        key={p.num}
+                        className={p.num === activePeriod ? "bg-accent text-accent-foreground" : ""}
+                      >
+                        {p.label}
+                      </th>
+                    ))}
+                    <th>Flags</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {roster.data.map((s) => (
+                    <tr
+                      key={s.id}
+                      className={selected?.id === s.id ? "bg-accent" : ""}
+                      onClick={() => setSelected(s)}
+                    >
+                      <td className="sticky left-0 bg-card font-medium">{fullName(s)}</td>
+                      {PERIODS.map((p) => {
+                        const m = marks[key(s.id, p.num)];
+                        return (
+                          <td
+                            key={p.num}
+                            className={p.num === activePeriod ? "bg-accent/60" : ""}
+                          >
+                            <button
+                              type="button"
+                              className={`mis-mark-cell ${m ? markTone(m.code) : ""} ${
+                                projector ? "size-10 text-base" : ""
+                              }`}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setMark(s.id, p.num, cycle(m?.code));
+                              }}
+                              aria-label={`Mark for ${fullName(s)} ${p.label}`}
+                            >
+                              {m?.code ?? ""}
+                            </button>
+                          </td>
+                        );
+                      })}
+                      <td className="space-x-1">
+                        {s.medical_notes && <Badge variant="destructive">Medical</Badge>}
+                        {!s.media_consent && <Badge variant="secondary">No media</Badge>}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <div className="flex flex-wrap items-center gap-3 border-t border-border px-3 py-2 text-xs text-muted-foreground">
+                {MARK_CODES.map((m) => (
+                  <span key={m.code} className="flex items-center gap-1.5">
+                    <span className={`mis-mark-cell size-5 text-[11px] ${markTone(m.code)}`}>
+                      {m.code}
+                    </span>
+                    {m.label}
+                  </span>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <EmptyState
+              icon={ClipboardCheck}
+              title="No students enrolled in this class"
+              description="Enrol pupils into the class to take a register."
+              actions={
+                <Button asChild>
+                  <Link to="/classes">Enrol students</Link>
+                </Button>
+              }
+            />
+          )}
+
+          {/* Printable blank register */}
+          <div className="print-only mt-6">
+            <h2 className="text-lg font-bold">
+              Blank register — {currentClass?.class_code} ({currentClass?.subject})
+            </h2>
+            <p className="text-sm">
+              Date: {date} · Room: {currentClass?.room_num ?? "—"} · Teacher: {teacherName}
+            </p>
+            <table className="mis-grid mt-3">
+              <thead>
+                <tr>
+                  <th>Student</th>
+                  {PERIODS.map((p) => (
+                    <th key={p.num}>{p.label}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {(roster.data ?? []).map((s) => (
+                  <tr key={s.id}>
+                    <td>{fullName(s)}</td>
+                    {PERIODS.map((p) => (
+                      <td key={p.num} style={{ height: 28, minWidth: 40 }} />
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="mt-3 text-xs">
+              Legend: {MARK_CODES.map((m) => `${m.code} = ${m.label}`).join("  ·  ")}
+            </p>
+            <p className="mt-6 text-sm">Teacher signature: ______________________  Date: ____________</p>
+          </div>
+        </div>
+
+        {/* Student detail panel */}
+        {selected && (
+          <aside className="no-print w-full shrink-0 rounded-lg border border-border bg-card p-4 shadow-panel lg:w-72">
+            <div className="flex items-start justify-between">
+              <h2 className="text-sm font-semibold">Student detail</h2>
+              <Button variant="ghost" size="icon" onClick={() => setSelected(null)} aria-label="Close panel">
+                <X className="size-4" />
+              </Button>
+            </div>
+            <div className="mt-3 flex size-20 items-center justify-center rounded-md bg-muted text-xl font-semibold text-muted-foreground">
+              {selected.first_name[0]}
+              {selected.last_name[0]}
+            </div>
+            <p className="mt-3 text-sm font-semibold">
+              {selected.first_name} {selected.last_name}
+            </p>
+            <dl className="mt-2 space-y-1 text-xs text-muted-foreground">
+              <div className="flex justify-between">
+                <dt>Date of birth</dt>
+                <dd className="text-foreground">{selected.dob ?? "—"}</dd>
+              </div>
+              <div className="flex justify-between">
+                <dt>Admission no.</dt>
+                <dd className="text-foreground">{selected.admission_num ?? "—"}</dd>
+              </div>
+              <div className="flex justify-between">
+                <dt>House</dt>
+                <dd className="text-foreground">{selected.house ?? "—"}</dd>
+              </div>
+              <div className="flex justify-between">
+                <dt>Tutor group</dt>
+                <dd className="text-foreground">{selected.roll_group ?? "—"}</dd>
+              </div>
+            </dl>
+            {selected.medical_notes && (
+              <p className="mt-3 rounded-md bg-destructive/10 p-2 text-xs text-destructive">
+                {selected.medical_notes}
+              </p>
+            )}
+            <div className="mt-4 space-y-2">
+              <Label className="text-xs">Quick behaviour</Label>
+              <div className="flex gap-2">
+                <Button
+                  size="sm"
+                  className="flex-1"
+                  onClick={() => logBehaviour.mutate({ student: selected, type: "Positive" })}
+                >
+                  + Praise
+                </Button>
+                <Button
+                  size="sm"
+                  variant="destructive"
+                  className="flex-1"
+                  onClick={() => logBehaviour.mutate({ student: selected, type: "Negative" })}
+                >
+                  − Incident
+                </Button>
+              </div>
+            </div>
+          </aside>
+        )}
+      </div>
+    </div>
+  );
+}
