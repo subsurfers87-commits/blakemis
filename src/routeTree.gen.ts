@@ -16,7 +16,9 @@ import { Route as AuthenticatedBehaviourRouteImport } from './routes/_authentica
 import { Route as AuthenticatedClassesRouteImport } from './routes/_authenticated/classes'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedDetentionsRouteImport } from './routes/_authenticated/detentions'
+import { Route as AuthenticatedHomeworkRouteImport } from './routes/_authenticated/homework'
 import { Route as AuthenticatedRegisterRouteImport } from './routes/_authenticated/register'
+import { Route as AuthenticatedSeatingRouteImport } from './routes/_authenticated/seating'
 import { Route as AuthenticatedStudentsRouteImport } from './routes/_authenticated/students'
 import { Route as AuthenticatedTimetableRouteImport } from './routes/_authenticated/timetable'
 
@@ -54,9 +56,19 @@ const AuthenticatedDetentionsRoute = AuthenticatedDetentionsRouteImport.update({
   path: '/detentions',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedHomeworkRoute = AuthenticatedHomeworkRouteImport.update({
+  id: '/homework',
+  path: '/homework',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedRegisterRoute = AuthenticatedRegisterRouteImport.update({
   id: '/register',
   path: '/register',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedSeatingRoute = AuthenticatedSeatingRouteImport.update({
+  id: '/seating',
+  path: '/seating',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedStudentsRoute = AuthenticatedStudentsRouteImport.update({
@@ -77,7 +89,9 @@ export interface FileRoutesByFullPath {
   '/classes': typeof AuthenticatedClassesRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/detentions': typeof AuthenticatedDetentionsRoute
+  '/homework': typeof AuthenticatedHomeworkRoute
   '/register': typeof AuthenticatedRegisterRoute
+  '/seating': typeof AuthenticatedSeatingRoute
   '/students': typeof AuthenticatedStudentsRoute
   '/timetable': typeof AuthenticatedTimetableRoute
 }
@@ -88,7 +102,9 @@ export interface FileRoutesByTo {
   '/classes': typeof AuthenticatedClassesRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/detentions': typeof AuthenticatedDetentionsRoute
+  '/homework': typeof AuthenticatedHomeworkRoute
   '/register': typeof AuthenticatedRegisterRoute
+  '/seating': typeof AuthenticatedSeatingRoute
   '/students': typeof AuthenticatedStudentsRoute
   '/timetable': typeof AuthenticatedTimetableRoute
 }
@@ -101,7 +117,9 @@ export interface FileRoutesById {
   '/_authenticated/classes': typeof AuthenticatedClassesRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/detentions': typeof AuthenticatedDetentionsRoute
+  '/_authenticated/homework': typeof AuthenticatedHomeworkRoute
   '/_authenticated/register': typeof AuthenticatedRegisterRoute
+  '/_authenticated/seating': typeof AuthenticatedSeatingRoute
   '/_authenticated/students': typeof AuthenticatedStudentsRoute
   '/_authenticated/timetable': typeof AuthenticatedTimetableRoute
 }
@@ -114,7 +132,9 @@ export interface FileRouteTypes {
     | '/classes'
     | '/dashboard'
     | '/detentions'
+    | '/homework'
     | '/register'
+    | '/seating'
     | '/students'
     | '/timetable'
   fileRoutesByTo: FileRoutesByTo
@@ -125,7 +145,9 @@ export interface FileRouteTypes {
     | '/classes'
     | '/dashboard'
     | '/detentions'
+    | '/homework'
     | '/register'
+    | '/seating'
     | '/students'
     | '/timetable'
   id:
@@ -137,7 +159,9 @@ export interface FileRouteTypes {
     | '/_authenticated/classes'
     | '/_authenticated/dashboard'
     | '/_authenticated/detentions'
+    | '/_authenticated/homework'
     | '/_authenticated/register'
+    | '/_authenticated/seating'
     | '/_authenticated/students'
     | '/_authenticated/timetable'
   fileRoutesById: FileRoutesById
@@ -199,11 +223,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDetentionsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/homework': {
+      id: '/_authenticated/homework'
+      path: '/homework'
+      fullPath: '/homework'
+      preLoaderRoute: typeof AuthenticatedHomeworkRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/register': {
       id: '/_authenticated/register'
       path: '/register'
       fullPath: '/register'
       preLoaderRoute: typeof AuthenticatedRegisterRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/seating': {
+      id: '/_authenticated/seating'
+      path: '/seating'
+      fullPath: '/seating'
+      preLoaderRoute: typeof AuthenticatedSeatingRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/students': {
@@ -228,7 +266,9 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedClassesRoute: typeof AuthenticatedClassesRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedDetentionsRoute: typeof AuthenticatedDetentionsRoute
+  AuthenticatedHomeworkRoute: typeof AuthenticatedHomeworkRoute
   AuthenticatedRegisterRoute: typeof AuthenticatedRegisterRoute
+  AuthenticatedSeatingRoute: typeof AuthenticatedSeatingRoute
   AuthenticatedStudentsRoute: typeof AuthenticatedStudentsRoute
   AuthenticatedTimetableRoute: typeof AuthenticatedTimetableRoute
 }
@@ -238,7 +278,9 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedClassesRoute: AuthenticatedClassesRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedDetentionsRoute: AuthenticatedDetentionsRoute,
+  AuthenticatedHomeworkRoute: AuthenticatedHomeworkRoute,
   AuthenticatedRegisterRoute: AuthenticatedRegisterRoute,
+  AuthenticatedSeatingRoute: AuthenticatedSeatingRoute,
   AuthenticatedStudentsRoute: AuthenticatedStudentsRoute,
   AuthenticatedTimetableRoute: AuthenticatedTimetableRoute,
 }
