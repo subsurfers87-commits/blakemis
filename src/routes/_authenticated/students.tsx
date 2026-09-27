@@ -102,8 +102,8 @@ function StudentsPage() {
   const addStudent = useMutation({
     mutationFn: async (payload: NewStudent) => {
       const { error } = await supabase.from("students").insert({
-        first_name: payload.first_name!,
-        last_name: payload.last_name!,
+        first_name: payload.first_name ?? "",
+        last_name: payload.last_name ?? "",
         dob: payload.dob || null,
         gender: payload.gender || null,
         year_group: payload.year_group || null,
@@ -112,10 +112,11 @@ function StudentsPage() {
         house: payload.house || null,
         parent_contact: payload.parent_contact || null,
         medical_notes: payload.medical_notes || null,
-        media_consent: payload.media_consent !== false,
+        media_consent: true,
       });
       if (error) throw error;
     },
+
     onSuccess: () => {
       toast.success("Student added");
       setAddOpen(false);
