@@ -16,7 +16,9 @@ import { Route as AuthenticatedBehaviourRouteImport } from './routes/_authentica
 import { Route as AuthenticatedClassesRouteImport } from './routes/_authenticated/classes'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedDetentionsRouteImport } from './routes/_authenticated/detentions'
+import { Route as AuthenticatedEvacuationRouteImport } from './routes/_authenticated/evacuation'
 import { Route as AuthenticatedHomeworkRouteImport } from './routes/_authenticated/homework'
+import { Route as AuthenticatedPastoralRouteImport } from './routes/_authenticated/pastoral'
 import { Route as AuthenticatedRegisterRouteImport } from './routes/_authenticated/register'
 import { Route as AuthenticatedSeatingRouteImport } from './routes/_authenticated/seating'
 import { Route as AuthenticatedStudentsRouteImport } from './routes/_authenticated/students'
@@ -56,9 +58,19 @@ const AuthenticatedDetentionsRoute = AuthenticatedDetentionsRouteImport.update({
   path: '/detentions',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedEvacuationRoute = AuthenticatedEvacuationRouteImport.update({
+  id: '/evacuation',
+  path: '/evacuation',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedHomeworkRoute = AuthenticatedHomeworkRouteImport.update({
   id: '/homework',
   path: '/homework',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedPastoralRoute = AuthenticatedPastoralRouteImport.update({
+  id: '/pastoral',
+  path: '/pastoral',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedRegisterRoute = AuthenticatedRegisterRouteImport.update({
@@ -89,7 +101,9 @@ export interface FileRoutesByFullPath {
   '/classes': typeof AuthenticatedClassesRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/detentions': typeof AuthenticatedDetentionsRoute
+  '/evacuation': typeof AuthenticatedEvacuationRoute
   '/homework': typeof AuthenticatedHomeworkRoute
+  '/pastoral': typeof AuthenticatedPastoralRoute
   '/register': typeof AuthenticatedRegisterRoute
   '/seating': typeof AuthenticatedSeatingRoute
   '/students': typeof AuthenticatedStudentsRoute
@@ -102,7 +116,9 @@ export interface FileRoutesByTo {
   '/classes': typeof AuthenticatedClassesRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/detentions': typeof AuthenticatedDetentionsRoute
+  '/evacuation': typeof AuthenticatedEvacuationRoute
   '/homework': typeof AuthenticatedHomeworkRoute
+  '/pastoral': typeof AuthenticatedPastoralRoute
   '/register': typeof AuthenticatedRegisterRoute
   '/seating': typeof AuthenticatedSeatingRoute
   '/students': typeof AuthenticatedStudentsRoute
@@ -117,7 +133,9 @@ export interface FileRoutesById {
   '/_authenticated/classes': typeof AuthenticatedClassesRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/detentions': typeof AuthenticatedDetentionsRoute
+  '/_authenticated/evacuation': typeof AuthenticatedEvacuationRoute
   '/_authenticated/homework': typeof AuthenticatedHomeworkRoute
+  '/_authenticated/pastoral': typeof AuthenticatedPastoralRoute
   '/_authenticated/register': typeof AuthenticatedRegisterRoute
   '/_authenticated/seating': typeof AuthenticatedSeatingRoute
   '/_authenticated/students': typeof AuthenticatedStudentsRoute
@@ -132,7 +150,9 @@ export interface FileRouteTypes {
     | '/classes'
     | '/dashboard'
     | '/detentions'
+    | '/evacuation'
     | '/homework'
+    | '/pastoral'
     | '/register'
     | '/seating'
     | '/students'
@@ -145,7 +165,9 @@ export interface FileRouteTypes {
     | '/classes'
     | '/dashboard'
     | '/detentions'
+    | '/evacuation'
     | '/homework'
+    | '/pastoral'
     | '/register'
     | '/seating'
     | '/students'
@@ -159,7 +181,9 @@ export interface FileRouteTypes {
     | '/_authenticated/classes'
     | '/_authenticated/dashboard'
     | '/_authenticated/detentions'
+    | '/_authenticated/evacuation'
     | '/_authenticated/homework'
+    | '/_authenticated/pastoral'
     | '/_authenticated/register'
     | '/_authenticated/seating'
     | '/_authenticated/students'
@@ -223,11 +247,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDetentionsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/evacuation': {
+      id: '/_authenticated/evacuation'
+      path: '/evacuation'
+      fullPath: '/evacuation'
+      preLoaderRoute: typeof AuthenticatedEvacuationRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/homework': {
       id: '/_authenticated/homework'
       path: '/homework'
       fullPath: '/homework'
       preLoaderRoute: typeof AuthenticatedHomeworkRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/pastoral': {
+      id: '/_authenticated/pastoral'
+      path: '/pastoral'
+      fullPath: '/pastoral'
+      preLoaderRoute: typeof AuthenticatedPastoralRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/register': {
@@ -266,7 +304,9 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedClassesRoute: typeof AuthenticatedClassesRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedDetentionsRoute: typeof AuthenticatedDetentionsRoute
+  AuthenticatedEvacuationRoute: typeof AuthenticatedEvacuationRoute
   AuthenticatedHomeworkRoute: typeof AuthenticatedHomeworkRoute
+  AuthenticatedPastoralRoute: typeof AuthenticatedPastoralRoute
   AuthenticatedRegisterRoute: typeof AuthenticatedRegisterRoute
   AuthenticatedSeatingRoute: typeof AuthenticatedSeatingRoute
   AuthenticatedStudentsRoute: typeof AuthenticatedStudentsRoute
@@ -278,7 +318,9 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedClassesRoute: AuthenticatedClassesRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedDetentionsRoute: AuthenticatedDetentionsRoute,
+  AuthenticatedEvacuationRoute: AuthenticatedEvacuationRoute,
   AuthenticatedHomeworkRoute: AuthenticatedHomeworkRoute,
+  AuthenticatedPastoralRoute: AuthenticatedPastoralRoute,
   AuthenticatedRegisterRoute: AuthenticatedRegisterRoute,
   AuthenticatedSeatingRoute: AuthenticatedSeatingRoute,
   AuthenticatedStudentsRoute: AuthenticatedStudentsRoute,
