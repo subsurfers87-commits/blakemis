@@ -314,7 +314,8 @@ function SeatingPage() {
       const i = cur ? REGISTER_CYCLE.indexOf(cur) : -1;
       const next = { ...m };
       if (i === REGISTER_CYCLE.length - 1) delete next[studentId];
-      else next[studentId] = REGISTER_CYCLE[i + 1];
+      else next[studentId] = REGISTER_CYCLE[i + 1] ?? REGISTER_CYCLE[0]!;
+
       return next;
     });
   };
