@@ -284,7 +284,7 @@ function RegisterPage() {
 
         {/* Metadata bar */}
         <div className="flex flex-wrap items-center gap-3 border-t border-border px-4 py-3 lg:px-6">
-          <Select value={classId ?? undefined} onValueChange={(v) => setClassId(v)}>
+          <Select value={classId ?? ""} onValueChange={(v) => setClassId(v)}>
             <SelectTrigger className="w-52">
               <SelectValue placeholder="Select class" />
             </SelectTrigger>
