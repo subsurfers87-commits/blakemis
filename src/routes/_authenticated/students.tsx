@@ -47,10 +47,21 @@ const CSV_FIELDS = [
   { key: "parent_contact", label: "Parent contact" },
 ] as const;
 
-type NewStudent = Partial<Record<(typeof CSV_FIELDS)[number]["key"], string>> & {
+type FieldKey = (typeof CSV_FIELDS)[number]["key"];
+
+type NewStudent = {
+  first_name?: string;
+  last_name?: string;
+  dob?: string;
+  gender?: string;
+  year_group?: string;
+  roll_group?: string;
+  admission_num?: string;
+  house?: string;
+  parent_contact?: string;
   medical_notes?: string;
-  media_consent?: boolean;
 };
+
 
 function parseCsv(text: string): string[][] {
   return text
