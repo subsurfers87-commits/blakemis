@@ -94,12 +94,15 @@ function SeatingPage() {
   const layout = layouts.data?.find((l) => l.id === layoutId) ?? null;
 
   useEffect(() => {
-    if (!classId && classes.data?.length) setClassId(classes.data[0].id);
+    const first = classes.data?.[0];
+    if (!classId && first) setClassId(first.id);
   }, [classes.data, classId]);
 
   useEffect(() => {
-    if (!layoutId && layouts.data?.length) setLayoutId(layouts.data[0].id);
+    const first = layouts.data?.[0];
+    if (!layoutId && first) setLayoutId(first.id);
   }, [layouts.data, layoutId]);
+
 
   useEffect(() => {
     if (!layout) return;
