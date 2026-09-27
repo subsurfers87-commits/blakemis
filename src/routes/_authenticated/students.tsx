@@ -94,7 +94,7 @@ function StudentsPage() {
   const [search, setSearch] = useState("");
   const [addOpen, setAddOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
-  const [draft, setDraft] = useState<NewStudent>({ media_consent: "true" as unknown as string });
+  const [draft, setDraft] = useState<NewStudent>({});
 
   const [csvRows, setCsvRows] = useState<string[][]>([]);
   const [mapping, setMapping] = useState<Record<string, string>>({});
