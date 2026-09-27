@@ -130,7 +130,7 @@ function RegisterPage() {
     mutationFn: async () => {
       if (!classId) return;
       const rows = Object.entries(marks).map(([k, v]) => {
-        const [studentId, period] = k.split(":");
+        const [studentId = "", period = "0"] = k.split(":");
         return {
           student_id: studentId,
           class_id: classId,
@@ -143,7 +143,7 @@ function RegisterPage() {
       });
       const removed = Object.keys(loaded).filter((k) => !marks[k]);
       for (const k of removed) {
-        const [studentId, period] = k.split(":");
+        const [studentId = "", period = "0"] = k.split(":");
         const { error } = await supabase
           .from("attendance_records")
           .delete()
@@ -152,6 +152,7 @@ function RegisterPage() {
           .eq("period", Number(period));
         if (error) throw error;
       }
+
       if (rows.length) {
         const { error } = await supabase
           .from("attendance_records")
