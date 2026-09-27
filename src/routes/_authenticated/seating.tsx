@@ -266,15 +266,19 @@ function SeatingPage() {
       list.length = 0;
       const max = Math.max(boys.length, girls.length);
       for (let i = 0; i < max; i++) {
-        if (boys[i]) list.push(boys[i]);
-        if (girls[i]) list.push(girls[i]);
+        const b = boys[i];
+        const g = girls[i];
+        if (b) list.push(b);
+        if (g) list.push(g);
       }
     }
     const desks = [...seatDesks].sort((a, b) => a.y - b.y || a.x - b.x);
     const next: Record<string, string> = {};
     desks.forEach((d, i) => {
-      if (list[i]) next[d.id] = list[i].id;
+      const s = list[i];
+      if (s) next[d.id] = s.id;
     });
+
     setSeats(next);
     toast.success("Students arranged — remember to save");
   };
