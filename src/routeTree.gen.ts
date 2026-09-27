@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedBehaviourRouteImport } from './routes/_authenticated/behaviour'
 import { Route as AuthenticatedClassesRouteImport } from './routes/_authenticated/classes'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
@@ -19,6 +20,7 @@ import { Route as AuthenticatedDetentionsRouteImport } from './routes/_authentic
 import { Route as AuthenticatedEvacuationRouteImport } from './routes/_authenticated/evacuation'
 import { Route as AuthenticatedHomeworkRouteImport } from './routes/_authenticated/homework'
 import { Route as AuthenticatedPastoralRouteImport } from './routes/_authenticated/pastoral'
+import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
 import { Route as AuthenticatedRegisterRouteImport } from './routes/_authenticated/register'
 import { Route as AuthenticatedSeatingRouteImport } from './routes/_authenticated/seating'
 import { Route as AuthenticatedStudentsRouteImport } from './routes/_authenticated/students'
@@ -37,6 +39,11 @@ const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedBehaviourRoute = AuthenticatedBehaviourRouteImport.update({
   id: '/behaviour',
@@ -73,6 +80,11 @@ const AuthenticatedPastoralRoute = AuthenticatedPastoralRouteImport.update({
   path: '/pastoral',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedProfileRoute = AuthenticatedProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedRegisterRoute = AuthenticatedRegisterRouteImport.update({
   id: '/register',
   path: '/register',
@@ -97,6 +109,7 @@ const AuthenticatedTimetableRoute = AuthenticatedTimetableRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/admin': typeof AuthenticatedAdminRoute
   '/behaviour': typeof AuthenticatedBehaviourRoute
   '/classes': typeof AuthenticatedClassesRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
@@ -104,6 +117,7 @@ export interface FileRoutesByFullPath {
   '/evacuation': typeof AuthenticatedEvacuationRoute
   '/homework': typeof AuthenticatedHomeworkRoute
   '/pastoral': typeof AuthenticatedPastoralRoute
+  '/profile': typeof AuthenticatedProfileRoute
   '/register': typeof AuthenticatedRegisterRoute
   '/seating': typeof AuthenticatedSeatingRoute
   '/students': typeof AuthenticatedStudentsRoute
@@ -112,6 +126,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/admin': typeof AuthenticatedAdminRoute
   '/behaviour': typeof AuthenticatedBehaviourRoute
   '/classes': typeof AuthenticatedClassesRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
@@ -119,6 +134,7 @@ export interface FileRoutesByTo {
   '/evacuation': typeof AuthenticatedEvacuationRoute
   '/homework': typeof AuthenticatedHomeworkRoute
   '/pastoral': typeof AuthenticatedPastoralRoute
+  '/profile': typeof AuthenticatedProfileRoute
   '/register': typeof AuthenticatedRegisterRoute
   '/seating': typeof AuthenticatedSeatingRoute
   '/students': typeof AuthenticatedStudentsRoute
@@ -129,6 +145,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
+  '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/behaviour': typeof AuthenticatedBehaviourRoute
   '/_authenticated/classes': typeof AuthenticatedClassesRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
@@ -136,6 +153,7 @@ export interface FileRoutesById {
   '/_authenticated/evacuation': typeof AuthenticatedEvacuationRoute
   '/_authenticated/homework': typeof AuthenticatedHomeworkRoute
   '/_authenticated/pastoral': typeof AuthenticatedPastoralRoute
+  '/_authenticated/profile': typeof AuthenticatedProfileRoute
   '/_authenticated/register': typeof AuthenticatedRegisterRoute
   '/_authenticated/seating': typeof AuthenticatedSeatingRoute
   '/_authenticated/students': typeof AuthenticatedStudentsRoute
@@ -146,6 +164,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
+    | '/admin'
     | '/behaviour'
     | '/classes'
     | '/dashboard'
@@ -153,6 +172,7 @@ export interface FileRouteTypes {
     | '/evacuation'
     | '/homework'
     | '/pastoral'
+    | '/profile'
     | '/register'
     | '/seating'
     | '/students'
@@ -161,6 +181,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/auth'
+    | '/admin'
     | '/behaviour'
     | '/classes'
     | '/dashboard'
@@ -168,6 +189,7 @@ export interface FileRouteTypes {
     | '/evacuation'
     | '/homework'
     | '/pastoral'
+    | '/profile'
     | '/register'
     | '/seating'
     | '/students'
@@ -177,6 +199,7 @@ export interface FileRouteTypes {
     | '/'
     | '/_authenticated'
     | '/auth'
+    | '/_authenticated/admin'
     | '/_authenticated/behaviour'
     | '/_authenticated/classes'
     | '/_authenticated/dashboard'
@@ -184,6 +207,7 @@ export interface FileRouteTypes {
     | '/_authenticated/evacuation'
     | '/_authenticated/homework'
     | '/_authenticated/pastoral'
+    | '/_authenticated/profile'
     | '/_authenticated/register'
     | '/_authenticated/seating'
     | '/_authenticated/students'
@@ -218,6 +242,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/admin': {
+      id: '/_authenticated/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AuthenticatedAdminRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/behaviour': {
       id: '/_authenticated/behaviour'
@@ -268,6 +299,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPastoralRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/profile': {
+      id: '/_authenticated/profile'
+      path: '/profile'
+      fullPath: '/profile'
+      preLoaderRoute: typeof AuthenticatedProfileRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/register': {
       id: '/_authenticated/register'
       path: '/register'
@@ -300,6 +338,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
   AuthenticatedBehaviourRoute: typeof AuthenticatedBehaviourRoute
   AuthenticatedClassesRoute: typeof AuthenticatedClassesRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
@@ -307,6 +346,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedEvacuationRoute: typeof AuthenticatedEvacuationRoute
   AuthenticatedHomeworkRoute: typeof AuthenticatedHomeworkRoute
   AuthenticatedPastoralRoute: typeof AuthenticatedPastoralRoute
+  AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
   AuthenticatedRegisterRoute: typeof AuthenticatedRegisterRoute
   AuthenticatedSeatingRoute: typeof AuthenticatedSeatingRoute
   AuthenticatedStudentsRoute: typeof AuthenticatedStudentsRoute
@@ -314,6 +354,7 @@ interface AuthenticatedRouteRouteChildren {
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedAdminRoute: AuthenticatedAdminRoute,
   AuthenticatedBehaviourRoute: AuthenticatedBehaviourRoute,
   AuthenticatedClassesRoute: AuthenticatedClassesRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
@@ -321,6 +362,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedEvacuationRoute: AuthenticatedEvacuationRoute,
   AuthenticatedHomeworkRoute: AuthenticatedHomeworkRoute,
   AuthenticatedPastoralRoute: AuthenticatedPastoralRoute,
+  AuthenticatedProfileRoute: AuthenticatedProfileRoute,
   AuthenticatedRegisterRoute: AuthenticatedRegisterRoute,
   AuthenticatedSeatingRoute: AuthenticatedSeatingRoute,
   AuthenticatedStudentsRoute: AuthenticatedStudentsRoute,

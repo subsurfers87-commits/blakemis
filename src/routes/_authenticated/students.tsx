@@ -47,10 +47,21 @@ const CSV_FIELDS = [
   { key: "parent_contact", label: "Parent contact" },
 ] as const;
 
-type NewStudent = Partial<Record<(typeof CSV_FIELDS)[number]["key"], string>> & {
+type FieldKey = (typeof CSV_FIELDS)[number]["key"];
+
+type NewStudent = {
+  first_name?: string;
+  last_name?: string;
+  dob?: string;
+  gender?: string;
+  year_group?: string;
+  roll_group?: string;
+  admission_num?: string;
+  house?: string;
+  parent_contact?: string;
   medical_notes?: string;
-  media_consent?: boolean;
 };
+
 
 function parseCsv(text: string): string[][] {
   return text
@@ -83,7 +94,7 @@ function StudentsPage() {
   const [search, setSearch] = useState("");
   const [addOpen, setAddOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
-  const [draft, setDraft] = useState<NewStudent>({ media_consent: "true" as unknown as string });
+  const [draft, setDraft] = useState<NewStudent>({});
 
   const [csvRows, setCsvRows] = useState<string[][]>([]);
   const [mapping, setMapping] = useState<Record<string, string>>({});
@@ -91,8 +102,8 @@ function StudentsPage() {
   const addStudent = useMutation({
     mutationFn: async (payload: NewStudent) => {
       const { error } = await supabase.from("students").insert({
-        first_name: payload.first_name!,
-        last_name: payload.last_name!,
+        first_name: payload.first_name ?? "",
+        last_name: payload.last_name ?? "",
         dob: payload.dob || null,
         gender: payload.gender || null,
         year_group: payload.year_group || null,
@@ -101,10 +112,11 @@ function StudentsPage() {
         house: payload.house || null,
         parent_contact: payload.parent_contact || null,
         medical_notes: payload.medical_notes || null,
-        media_consent: payload.media_consent !== false,
+        media_consent: true,
       });
       if (error) throw error;
     },
+
     onSuccess: () => {
       toast.success("Student added");
       setAddOpen(false);
@@ -131,7 +143,7 @@ function StudentsPage() {
       const header = csvRows[0] ?? [];
       const body = csvRows.slice(1).filter((r) => r.some((c) => c));
       const rows = body.map((row) => {
-        const rec: Record<string, string | null> = {};
+        const rec: Partial<Record<FieldKey, string | null>> = {};
         for (const field of CSV_FIELDS) {
           const col = mapping[field.key];
           const idx = col ? header.indexOf(col) : -1;
@@ -139,24 +151,25 @@ function StudentsPage() {
         }
         return rec;
       });
-      const invalid = rows.filter((r) => !r.first_name || !r.last_name);
+      const invalid = rows.filter((r) => !r["first_name"] || !r["last_name"]);
       if (invalid.length) throw new Error(`${invalid.length} row(s) missing a first or last name`);
       const { error } = await supabase.from("students").insert(
         rows.map((r) => ({
-          first_name: r.first_name!,
-          last_name: r.last_name!,
-          dob: r.dob,
-          gender: r.gender,
-          year_group: r.year_group,
-          roll_group: r.roll_group,
-          admission_num: r.admission_num,
-          house: r.house,
-          parent_contact: r.parent_contact,
+          first_name: r["first_name"] ?? "",
+          last_name: r["last_name"] ?? "",
+          dob: r["dob"] ?? null,
+          gender: r["gender"] ?? null,
+          year_group: r["year_group"] ?? null,
+          roll_group: r["roll_group"] ?? null,
+          admission_num: r["admission_num"] ?? null,
+          house: r["house"] ?? null,
+          parent_contact: r["parent_contact"] ?? null,
         })),
       );
       if (error) throw error;
       return rows.length;
     },
+
     onSuccess: (count) => {
       toast.success(`${count} students imported`);
       setImportOpen(false);

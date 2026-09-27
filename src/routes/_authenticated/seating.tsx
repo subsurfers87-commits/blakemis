@@ -94,12 +94,15 @@ function SeatingPage() {
   const layout = layouts.data?.find((l) => l.id === layoutId) ?? null;
 
   useEffect(() => {
-    if (!classId && classes.data?.length) setClassId(classes.data[0].id);
+    const first = classes.data?.[0];
+    if (!classId && first) setClassId(first.id);
   }, [classes.data, classId]);
 
   useEffect(() => {
-    if (!layoutId && layouts.data?.length) setLayoutId(layouts.data[0].id);
+    const first = layouts.data?.[0];
+    if (!layoutId && first) setLayoutId(first.id);
   }, [layouts.data, layoutId]);
+
 
   useEffect(() => {
     if (!layout) return;
@@ -263,15 +266,19 @@ function SeatingPage() {
       list.length = 0;
       const max = Math.max(boys.length, girls.length);
       for (let i = 0; i < max; i++) {
-        if (boys[i]) list.push(boys[i]);
-        if (girls[i]) list.push(girls[i]);
+        const b = boys[i];
+        const g = girls[i];
+        if (b) list.push(b);
+        if (g) list.push(g);
       }
     }
     const desks = [...seatDesks].sort((a, b) => a.y - b.y || a.x - b.x);
     const next: Record<string, string> = {};
     desks.forEach((d, i) => {
-      if (list[i]) next[d.id] = list[i].id;
+      const s = list[i];
+      if (s) next[d.id] = s.id;
     });
+
     setSeats(next);
     toast.success("Students arranged — remember to save");
   };
@@ -307,7 +314,8 @@ function SeatingPage() {
       const i = cur ? REGISTER_CYCLE.indexOf(cur) : -1;
       const next = { ...m };
       if (i === REGISTER_CYCLE.length - 1) delete next[studentId];
-      else next[studentId] = REGISTER_CYCLE[i + 1];
+      else next[studentId] = REGISTER_CYCLE[i + 1] ?? REGISTER_CYCLE[0]!;
+
       return next;
     });
   };

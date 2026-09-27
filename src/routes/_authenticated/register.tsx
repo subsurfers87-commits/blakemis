@@ -92,8 +92,10 @@ function RegisterPage() {
   const attendance = useQuery(attendanceQuery(classId, date));
 
   useEffect(() => {
-    if (!classId && classes.data?.length) setClassId(classes.data[0].id);
+    const first = classes.data?.[0];
+    if (!classId && first) setClassId(first.id);
   }, [classes.data, classId]);
+
 
   const loaded = useMemo(() => {
     const map: MarkMap = {};
@@ -128,7 +130,7 @@ function RegisterPage() {
     mutationFn: async () => {
       if (!classId) return;
       const rows = Object.entries(marks).map(([k, v]) => {
-        const [studentId, period] = k.split(":");
+        const [studentId = "", period = "0"] = k.split(":");
         return {
           student_id: studentId,
           class_id: classId,
@@ -141,7 +143,7 @@ function RegisterPage() {
       });
       const removed = Object.keys(loaded).filter((k) => !marks[k]);
       for (const k of removed) {
-        const [studentId, period] = k.split(":");
+        const [studentId = "", period = "0"] = k.split(":");
         const { error } = await supabase
           .from("attendance_records")
           .delete()
@@ -150,6 +152,7 @@ function RegisterPage() {
           .eq("period", Number(period));
         if (error) throw error;
       }
+
       if (rows.length) {
         const { error } = await supabase
           .from("attendance_records")
@@ -281,7 +284,7 @@ function RegisterPage() {
 
         {/* Metadata bar */}
         <div className="flex flex-wrap items-center gap-3 border-t border-border px-4 py-3 lg:px-6">
-          <Select value={classId ?? undefined} onValueChange={(v) => setClassId(v)}>
+          <Select value={classId ?? ""} onValueChange={(v) => setClassId(v)}>
             <SelectTrigger className="w-52">
               <SelectValue placeholder="Select class" />
             </SelectTrigger>
