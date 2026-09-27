@@ -92,8 +92,10 @@ function RegisterPage() {
   const attendance = useQuery(attendanceQuery(classId, date));
 
   useEffect(() => {
-    if (!classId && classes.data?.length) setClassId(classes.data[0].id);
+    const first = classes.data?.[0];
+    if (!classId && first) setClassId(first.id);
   }, [classes.data, classId]);
+
 
   const loaded = useMemo(() => {
     const map: MarkMap = {};
