@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { PageHeader } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { classesQuery, studentsQuery, today, HOUSES } from "@/lib/mis";
+import { classesQuery, studentsQuery, today } from "@/lib/mis";
 import { useAuth } from "@/lib/useAuth";
 import { Flame, Timer, Users, GraduationCap, AlertTriangle } from "lucide-react";
 
