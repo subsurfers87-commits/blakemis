@@ -370,12 +370,17 @@ function HomeworkPage() {
                                     max={active.max_marks ?? 100}
                                     defaultValue={sub?.grade ?? ""}
                                     onBlur={(e) =>
-                                      upsertSubmission.mutate({
-                                        student_id: s.id,
-                                        grade: e.target.value,
-                                        status: e.target.value ? "Graded" : undefined,
-                                      })
+                                      upsertSubmission.mutate(
+                                        e.target.value
+                                          ? {
+                                              student_id: s.id,
+                                              grade: e.target.value,
+                                              status: "Graded",
+                                            }
+                                          : { student_id: s.id, grade: "" },
+                                      )
                                     }
+
                                   />
                                 </td>
                                 <td>
