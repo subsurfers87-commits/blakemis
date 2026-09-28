@@ -266,7 +266,13 @@ function StudentsPage() {
                 <DialogFooter>
                   <Button
                     onClick={() => runImport.mutate()}
-                    disabled={csvRows.length < 2 || !mapping.first_name || !mapping.last_name || runImport.isPending}
+                    disabled={
+                      csvRows.length < 2 ||
+                      !mapping["first_name"] ||
+                      !mapping["last_name"] ||
+                      runImport.isPending
+                    }
+
                   >
                     {runImport.isPending ? "Importing…" : "Validate & import"}
                   </Button>
