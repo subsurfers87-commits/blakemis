@@ -21,6 +21,7 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { classesQuery, fullName, studentsQuery, type SchoolClass } from "@/lib/mis";
 import { useAuth } from "@/lib/useAuth";
+import { ClassCsvImport } from "@/components/ClassCsvImport";
 
 export const Route = createFileRoute("/_authenticated/classes")({
   head: () => ({
