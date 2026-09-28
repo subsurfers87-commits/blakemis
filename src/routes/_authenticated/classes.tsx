@@ -205,7 +205,21 @@ function ClassesPage() {
       <PageHeader
         title="Classes"
         subtitle={`${classes.data?.length ?? 0} teaching classes`}
-        actions={addDialog}
+        actions={
+          <div className="flex gap-2">
+            <ClassCsvImport
+              students={students.data ?? []}
+              classes={classes.data ?? []}
+              teacherId={user?.id ?? null}
+              onDone={() => {
+                qc.invalidateQueries({ queryKey: ["classes"] });
+                qc.invalidateQueries({ queryKey: ["enrolment-counts"] });
+                qc.invalidateQueries({ queryKey: ["roster"] });
+              }}
+            />
+            {addDialog}
+          </div>
+        }
       />
 
       <div className="p-4 lg:p-6">
