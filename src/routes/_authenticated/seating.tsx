@@ -347,7 +347,7 @@ function SeatingPage() {
         subtitle="Drag furniture and students, then take a register from the plan"
         actions={
           <>
-            <Select value={classId ?? undefined} onValueChange={setClassId}>
+            <Select value={classId ?? ""} onValueChange={setClassId}>
               <SelectTrigger className="w-44">
                 <SelectValue placeholder="Class" />
               </SelectTrigger>
@@ -359,7 +359,7 @@ function SeatingPage() {
                 ))}
               </SelectContent>
             </Select>
-            <Select value={layoutId ?? undefined} onValueChange={setLayoutId}>
+            <Select value={layoutId ?? ""} onValueChange={setLayoutId}>
               <SelectTrigger className="w-48">
                 <SelectValue placeholder="Room template" />
               </SelectTrigger>
