@@ -126,6 +126,7 @@ export function ClassCsvImport({
       }
       if (!plan.subject && iSubj >= 0) plan.subject = (r[iSubj] ?? "").trim();
       plan.studentIds.add(matches[0]!.id);
+      return undefined;
     });
     const ok: Plan[] = [];
     for (const p of map.values()) {
