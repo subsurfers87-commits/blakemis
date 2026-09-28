@@ -376,37 +376,64 @@ function RegisterPage() {
                     <th>Flags</th>
                   </tr>
                 </thead>
-                <tbody>
-                  {roster.data.map((s) => (
-                    <tr
-                      key={s.id}
-                      className={selected?.id === s.id ? "bg-accent" : ""}
-                      onClick={() => setSelected(s)}
-                    >
-                      <td className="sticky left-0 bg-card font-medium">{fullName(s)}</td>
-                      {PERIODS.map((p) => {
-                        const m = marks[key(s.id, p.num)];
-                        return (
-                          <td
-                            key={p.num}
-                            className={p.num === activePeriod ? "bg-accent/60" : ""}
-                          >
-                            <button
-                              type="button"
-                              className={`mis-mark-cell ${m ? markTone(m.code) : ""} ${
-                                projector ? "size-10 text-base" : ""
-                              }`}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setMark(s.id, p.num, cycle(m?.code));
-                              }}
-                              aria-label={`Mark for ${fullName(s)} ${p.label}`}
-                            >
-                              {m?.code ?? ""}
-                            </button>
-                          </td>
-                        );
-                      })}
+                 <tbody>
+                   {roster.data.map((s, rowIndex) => (
+                     <tr
+                       key={s.id}
+                       className={selected?.id === s.id ? "bg-accent" : ""}
+                       onClick={() => setSelected(s)}
+                     >
+                       <td className="sticky left-0 bg-card font-medium">{fullName(s)}</td>
+                       {PERIODS.map((p, colIndex) => {
+                         const m = marks[key(s.id, p.num)];
+                         return (
+                           <td
+                             key={p.num}
+                             className={p.num === activePeriod ? "bg-accent/60" : ""}
+                           >
+                             <button
+                               type="button"
+                               data-mark-cell={`${rowIndex}-${colIndex}`}
+                               className={`mis-mark-cell ${m ? markTone(m.code) : ""} ${
+                                 projector ? "size-10 text-base" : ""
+                               }`}
+                               onClick={(e) => {
+                                 e.stopPropagation();
+                                 setMark(s.id, p.num, cycle(m?.code));
+                               }}
+                               onKeyDown={(e) => {
+                                 const moveTo = (r: number, c: number) => {
+                                   const next = document.querySelector<HTMLButtonElement>(
+                                     `[data-mark-cell="${r}-${c}"]`,
+                                   );
+                                   if (next) {
+                                     e.preventDefault();
+                                     next.focus();
+                                   }
+                                 };
+                                 if (e.key === "ArrowRight") return moveTo(rowIndex, colIndex + 1);
+                                 if (e.key === "ArrowLeft") return moveTo(rowIndex, colIndex - 1);
+                                 if (e.key === "ArrowDown") return moveTo(rowIndex + 1, colIndex);
+                                 if (e.key === "ArrowUp") return moveTo(rowIndex - 1, colIndex);
+                                 if (e.key === "Backspace" || e.key === "Delete") {
+                                   e.preventDefault();
+                                   setMark(s.id, p.num, undefined);
+                                   return;
+                                 }
+                                 const typed = e.key.length === 1 ? e.key.toUpperCase() : "";
+                                 if (typed && CODES.includes(typed)) {
+                                   e.preventDefault();
+                                   setMark(s.id, p.num, typed);
+                                   moveTo(rowIndex + 1, colIndex);
+                                 }
+                               }}
+                               aria-label={`Mark for ${fullName(s)} ${p.label}`}
+                             >
+                               {m?.code ?? ""}
+                             </button>
+                           </td>
+                         );
+                       })}
                       <td className="space-x-1">
                         {s.medical_notes && <Badge variant="destructive">Medical</Badge>}
                         {!s.media_consent && <Badge variant="secondary">No media</Badge>}

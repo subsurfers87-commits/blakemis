@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { PageHeader } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { classesQuery, studentsQuery, today, HOUSES } from "@/lib/mis";
+import { classesQuery, studentsQuery, today } from "@/lib/mis";
 import { useAuth } from "@/lib/useAuth";
 import { Flame, Timer, Users, GraduationCap, AlertTriangle } from "lucide-react";
 
@@ -41,18 +41,26 @@ function Dashboard() {
   const housePoints = useQuery({
     queryKey: ["house-points"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("behaviour_events")
-        .select("points,type,students(house)");
-      if (error) throw error;
+      const [{ data: events, error: eventsError }, { data: pupils, error: pupilsError }] =
+        await Promise.all([
+          supabase.from("behaviour_events").select("points,type,students(house)"),
+          supabase.from("students").select("house"),
+        ]);
+      if (eventsError) throw eventsError;
+      if (pupilsError) throw pupilsError;
+
       const totals: Record<string, number> = {};
-      for (const h of HOUSES) totals[h] = 0;
-      for (const row of data ?? []) {
-        const house = (row.students as { house: string | null } | null)?.house;
+      // Seed with the houses actually used by pupils on roll.
+      for (const p of pupils ?? []) {
+        const h = p.house?.trim();
+        if (h) totals[h] = 0;
+      }
+      for (const row of events ?? []) {
+        const house = (row.students as { house: string | null } | null)?.house?.trim();
         if (!house) continue;
         totals[house] = (totals[house] ?? 0) + (row.type === "Positive" ? row.points : -row.points);
       }
-      return Object.entries(totals).sort((a, b) => b[1] - a[1]);
+      return Object.entries(totals).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
     },
   });
 
@@ -164,9 +172,9 @@ function Dashboard() {
                   <span className="font-semibold">{points} pts</span>
                 </div>
               ))}
-              {!housePoints.data?.some(([, p]) => p !== 0) && (
+              {(housePoints.data?.length ?? 0) === 0 && (
                 <p className="text-sm text-muted-foreground">
-                  No conduct points logged yet — house totals update as staff log behaviour.
+                  No houses yet — set a house on student records and totals will appear here.
                 </p>
               )}
             </div>
