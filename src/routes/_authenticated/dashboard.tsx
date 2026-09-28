@@ -172,9 +172,9 @@ function Dashboard() {
                   <span className="font-semibold">{points} pts</span>
                 </div>
               ))}
-              {!housePoints.data?.some(([, p]) => p !== 0) && (
+              {(housePoints.data?.length ?? 0) === 0 && (
                 <p className="text-sm text-muted-foreground">
-                  No conduct points logged yet — house totals update as staff log behaviour.
+                  No houses yet — set a house on student records and totals will appear here.
                 </p>
               )}
             </div>
