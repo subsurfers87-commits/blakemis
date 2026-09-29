@@ -210,6 +210,12 @@ function BehaviourPage() {
           ))}
         </div>
 
+        {houseTotals.length === 0 && (
+          <p className="text-sm text-muted-foreground">
+            No houses yet — set a house on student records and totals will appear here.
+          </p>
+        )}
+
         {events.data?.length ? (
           <div className="overflow-x-auto rounded-lg border border-border bg-card shadow-card">
             <table className="mis-grid">
