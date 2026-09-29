@@ -20,7 +20,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { HOUSES, fullName, studentsQuery } from "@/lib/mis";
+import { fullName, studentsQuery } from "@/lib/mis";
 import { useAuth } from "@/lib/useAuth";
 
 export const Route = createFileRoute("/_authenticated/behaviour")({
@@ -73,12 +73,22 @@ function BehaviourPage() {
     },
   });
 
-  const houseTotals = HOUSES.map((h) => ({
-    house: h,
-    points: (events.data ?? [])
-      .filter((e) => e.students?.house === h)
-      .reduce((sum, e) => sum + (e.type === "Positive" ? e.points : -Math.abs(e.points)), 0),
-  })).sort((a, b) => b.points - a.points);
+  const houseNames = Array.from(
+    new Set(
+      (students.data ?? [])
+        .map((s) => s.house?.trim())
+        .filter((h): h is string => !!h),
+    ),
+  ).sort((a, b) => a.localeCompare(b));
+
+  const houseTotals = houseNames
+    .map((h) => ({
+      house: h,
+      points: (events.data ?? [])
+        .filter((e) => e.students?.house?.trim() === h)
+        .reduce((sum, e) => sum + (e.type === "Positive" ? e.points : -Math.abs(e.points)), 0),
+    }))
+    .sort((a, b) => b.points - a.points || a.house.localeCompare(b.house));
 
   const addEvent = useMutation({
     mutationFn: async () => {
@@ -199,6 +209,12 @@ function BehaviourPage() {
             </div>
           ))}
         </div>
+
+        {houseTotals.length === 0 && (
+          <p className="text-sm text-muted-foreground">
+            No houses yet — set a house on student records and totals will appear here.
+          </p>
+        )}
 
         {events.data?.length ? (
           <div className="overflow-x-auto rounded-lg border border-border bg-card shadow-card">
