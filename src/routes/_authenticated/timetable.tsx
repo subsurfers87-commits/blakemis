@@ -19,14 +19,17 @@ import {
 } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PERIODS, classesQuery } from "@/lib/mis";
+import { DAYS, roomConflicts, type TimetableSlot } from "@/lib/timetableBuild";
+import { TimetableCsvImport } from "@/components/TimetableCsvImport";
+import { TimetableAutoBuild } from "@/components/TimetableAutoBuild";
 
 export const Route = createFileRoute("/_authenticated/timetable")({
   head: () => ({
     meta: [
       { title: "Timetable — VerdantMIS" },
-      { name: "description", content: "Build the weekly timetable grid with A/B week support." },
+      { name: "description", content: "Build the weekly timetable by CSV import or auto-build." },
       { property: "og:title", content: "Timetable — VerdantMIS" },
-      { property: "og:description", content: "Build the weekly timetable grid with A/B week support." },
+      { property: "og:description", content: "Build the weekly timetable by CSV import or auto-build." },
       { name: "robots", content: "noindex" },
     ],
   }),
@@ -183,24 +186,34 @@ function TimetablePage() {
     <>
       <PageHeader
         title="Timetable"
-        subtitle="Weekly grid with A/B week support"
+        subtitle="Weekly lesson grid — import a file or auto-build in one go"
         actions={
           <>
-            <Select value={week} onValueChange={setWeek}>
-              <SelectTrigger className="w-28">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="A">Week A</SelectItem>
-                <SelectItem value="B">Week B</SelectItem>
-              </SelectContent>
-            </Select>
+            {weekSlots.length > 0 && (
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  if (window.confirm(`Remove all ${weekSlots.length} lessons from the timetable?`))
+                    clearAll.mutate();
+                }}
+                disabled={clearAll.isPending}
+              >
+                <Trash2 className="size-4" /> Clear timetable
+              </Button>
+            )}
+            <TimetableCsvImport classes={classes.data ?? []} existing={weekSlots} onDone={refresh} />
+            <TimetableAutoBuild classes={classes.data ?? []} existing={weekSlots} onDone={refresh} />
             {addDialog}
           </>
         }
       />
 
       <div className="p-4 lg:p-6">
+        {conflicts.size > 0 && (
+          <p className="mb-3 rounded-md border border-destructive bg-destructive/10 px-3 py-2 text-sm text-destructive">
+            Some rooms are double-booked — clashing lessons are shown in red.
+          </p>
+        )}
         {!classes.data?.length ? (
           <EmptyState
             icon={CalendarDays}
@@ -236,10 +249,17 @@ function TimetablePage() {
                           {cell.map((s) => (
                             <div
                               key={s.id}
-                              className="mb-1 flex items-center gap-1 rounded-md bg-accent px-2 py-1 text-xs text-accent-foreground"
+                              className={`mb-1 flex items-center gap-1 rounded-md px-2 py-1 text-xs ${
+                                conflicts.has(s.id)
+                                  ? "bg-destructive/15 text-destructive"
+                                  : "bg-accent text-accent-foreground"
+                              }`}
                             >
-                              <span className="font-medium">{classLabel(s.class_id)}</span>
-                              {s.room && <span className="text-muted-foreground">{s.room}</span>}
+                              <span className="font-medium">{findClass(s.class_id)?.class_code ?? "—"}</span>
+                              <span className="truncate text-muted-foreground">
+                                {findClass(s.class_id)?.subject}
+                                {s.room ? ` · ${s.room}` : ""}
+                              </span>
                               <button
                                 type="button"
                                 onClick={() => removeSlot.mutate(s.id)}
