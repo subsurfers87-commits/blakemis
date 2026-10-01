@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -372,7 +372,7 @@ function StudentsPage() {
                 <tbody>
                   {filtered.map((s: Student) => (
                     <tr key={s.id}>
-                      <td className="font-medium">{fullName(s)}</td>
+                      <td className="font-medium"><Link to="/students/$studentId" params={{ studentId: s.id }} className="text-primary hover:underline">{fullName(s)}</Link></td>
                       <td>{s.admission_num ?? "—"}</td>
                       <td>{s.year_group ?? "—"}</td>
                       <td>{s.roll_group ?? "—"}</td>
