@@ -19,37 +19,31 @@ import {
 } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PERIODS, classesQuery } from "@/lib/mis";
+import { DAYS, roomConflicts, type TimetableSlot } from "@/lib/timetableBuild";
+import { TimetableCsvImport } from "@/components/TimetableCsvImport";
+import { TimetableAutoBuild } from "@/components/TimetableAutoBuild";
 
 export const Route = createFileRoute("/_authenticated/timetable")({
   head: () => ({
     meta: [
       { title: "Timetable — VerdantMIS" },
-      { name: "description", content: "Build the weekly timetable grid with A/B week support." },
+      { name: "description", content: "Build the weekly timetable by CSV import or auto-build." },
       { property: "og:title", content: "Timetable — VerdantMIS" },
-      { property: "og:description", content: "Build the weekly timetable grid with A/B week support." },
+      { property: "og:description", content: "Build the weekly timetable by CSV import or auto-build." },
       { name: "robots", content: "noindex" },
     ],
   }),
   component: TimetablePage,
 });
 
-const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
-
-type Slot = {
-  id: string;
-  class_id: string;
-  day_of_week: number;
-  period_num: number;
-  week_type: string;
-  room: string | null;
-};
+type Slot = TimetableSlot;
 
 function TimetablePage() {
   const qc = useQueryClient();
   const classes = useQuery(classesQuery);
-  const [week, setWeek] = useState("A");
+  const week = "A";
   const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState({ class_id: "", day_of_week: "1", period_num: "1", room: "" });
+  const [draft, setDraft] = useState({ class_id: "", day_of_week: "1", period_num: "2", room: "" });
 
   const slots = useQuery({
     queryKey: ["timetable"],
@@ -62,12 +56,13 @@ function TimetablePage() {
 
   const addSlot = useMutation({
     mutationFn: async () => {
+      const cls = classes.data?.find((c) => c.id === draft.class_id);
       const { error } = await supabase.from("timetable_slots").insert({
         class_id: draft.class_id,
         day_of_week: Number(draft.day_of_week),
         period_num: Number(draft.period_num),
         week_type: week,
-        room: draft.room || null,
+        room: draft.room || cls?.room_num || null,
       });
       if (error) throw error;
     },
@@ -88,12 +83,26 @@ function TimetablePage() {
     onError: (e: Error) => toast.error(e.message),
   });
 
-  const classLabel = (id: string) => {
-    const c = classes.data?.find((x) => x.id === id);
-    return c ? `${c.class_code}` : "—";
-  };
+  const clearAll = useMutation({
+    mutationFn: async () => {
+      const ids = (slots.data ?? []).map((s) => s.id);
+      if (!ids.length) return;
+      const { error } = await supabase.from("timetable_slots").delete().in("id", ids);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success("Timetable cleared");
+      qc.invalidateQueries({ queryKey: ["timetable"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
 
-  const weekSlots = (slots.data ?? []).filter((s) => s.week_type === week);
+  const refresh = () => qc.invalidateQueries({ queryKey: ["timetable"] });
+
+  const findClass = (id: string) => classes.data?.find((x) => x.id === id);
+
+  const weekSlots = slots.data ?? [];
+  const conflicts = roomConflicts(weekSlots);
 
   const addDialog = (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -105,7 +114,7 @@ function TimetablePage() {
       <DialogContent>
         <DialogHeader>
           <DialogTitle>New timetable slot</DialogTitle>
-          <DialogDescription>Week {week} — pick a class, day and period.</DialogDescription>
+          <DialogDescription>Pick a class, day and period.</DialogDescription>
         </DialogHeader>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1 sm:col-span-2">
@@ -177,24 +186,34 @@ function TimetablePage() {
     <>
       <PageHeader
         title="Timetable"
-        subtitle="Weekly grid with A/B week support"
+        subtitle="Weekly lesson grid — import a file or auto-build in one go"
         actions={
           <>
-            <Select value={week} onValueChange={setWeek}>
-              <SelectTrigger className="w-28">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="A">Week A</SelectItem>
-                <SelectItem value="B">Week B</SelectItem>
-              </SelectContent>
-            </Select>
+            {weekSlots.length > 0 && (
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  if (window.confirm(`Remove all ${weekSlots.length} lessons from the timetable?`))
+                    clearAll.mutate();
+                }}
+                disabled={clearAll.isPending}
+              >
+                <Trash2 className="size-4" /> Clear timetable
+              </Button>
+            )}
+            <TimetableCsvImport classes={classes.data ?? []} existing={weekSlots} onDone={refresh} />
+            <TimetableAutoBuild classes={classes.data ?? []} existing={weekSlots} onDone={refresh} />
             {addDialog}
           </>
         }
       />
 
       <div className="p-4 lg:p-6">
+        {conflicts.size > 0 && (
+          <p className="mb-3 rounded-md border border-destructive bg-destructive/10 px-3 py-2 text-sm text-destructive">
+            Some rooms are double-booked — clashing lessons are shown in red.
+          </p>
+        )}
         {!classes.data?.length ? (
           <EmptyState
             icon={CalendarDays}
@@ -230,10 +249,17 @@ function TimetablePage() {
                           {cell.map((s) => (
                             <div
                               key={s.id}
-                              className="mb-1 flex items-center gap-1 rounded-md bg-accent px-2 py-1 text-xs text-accent-foreground"
+                              className={`mb-1 flex items-center gap-1 rounded-md px-2 py-1 text-xs ${
+                                conflicts.has(s.id)
+                                  ? "bg-destructive/15 text-destructive"
+                                  : "bg-accent text-accent-foreground"
+                              }`}
                             >
-                              <span className="font-medium">{classLabel(s.class_id)}</span>
-                              {s.room && <span className="text-muted-foreground">{s.room}</span>}
+                              <span className="font-medium">{findClass(s.class_id)?.class_code ?? "—"}</span>
+                              <span className="truncate text-muted-foreground">
+                                {findClass(s.class_id)?.subject}
+                                {s.room ? ` · ${s.room}` : ""}
+                              </span>
                               <button
                                 type="button"
                                 onClick={() => removeSlot.mutate(s.id)}
