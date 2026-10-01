@@ -68,7 +68,10 @@ export function TimetableAutoBuild({
       .from("timetable_slots")
       .insert(result.placed.map((r) => ({ ...r, week_type: "A" })));
     setBusy(false);
-    if (error) return toast.error(error.message);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
     toast.success(`Added ${result.placed.length} lessons`);
     setOpen(false);
     setResult(null);
