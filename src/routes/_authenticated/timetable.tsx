@@ -114,7 +114,7 @@ function TimetablePage() {
       <DialogContent>
         <DialogHeader>
           <DialogTitle>New timetable slot</DialogTitle>
-          <DialogDescription>Week {week} — pick a class, day and period.</DialogDescription>
+          <DialogDescription>Pick a class, day and period.</DialogDescription>
         </DialogHeader>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1 sm:col-span-2">
