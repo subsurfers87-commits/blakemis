@@ -43,6 +43,7 @@ function TimetablePage() {
   const classes = useQuery(classesQuery);
   const week = "A";
   const [open, setOpen] = useState(false);
+  const [focus, setFocus] = useState<string>("all");
   const [draft, setDraft] = useState({ class_id: "", day_of_week: "1", period_num: "2", room: "" });
 
   const slots = useQuery({
@@ -85,7 +86,7 @@ function TimetablePage() {
 
   const clearAll = useMutation({
     mutationFn: async () => {
-      const ids = (slots.data ?? []).map((s) => s.id);
+      const ids = weekSlots.map((s) => s.id);
       if (!ids.length) return;
       const { error } = await supabase.from("timetable_slots").delete().in("id", ids);
       if (error) throw error;
@@ -101,8 +102,10 @@ function TimetablePage() {
 
   const findClass = (id: string) => classes.data?.find((x) => x.id === id);
 
-  const weekSlots = slots.data ?? [];
-  const conflicts = roomConflicts(weekSlots);
+  const allSlots = slots.data ?? [];
+  const conflicts = roomConflicts(allSlots);
+  const weekSlots = focus === "all" ? allSlots : allSlots.filter((s) => s.class_id === focus);
+  const focusClasses = (classes.data ?? []).filter((c) => focus === "all" || c.id === focus);
 
   const addDialog = (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -189,20 +192,45 @@ function TimetablePage() {
         subtitle="Weekly lesson grid — import a file or auto-build in one go"
         actions={
           <>
+            <Select
+              value={focus}
+              onValueChange={(v) => {
+                setFocus(v);
+                if (v !== "all") setDraft((d) => ({ ...d, class_id: v }));
+              }}
+            >
+              <SelectTrigger className="w-56">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Whole school</SelectItem>
+                {(classes.data ?? []).map((c) => (
+                  <SelectItem key={c.id} value={c.id}>
+                    {c.class_code} — {c.subject}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
             {weekSlots.length > 0 && (
               <Button
                 variant="ghost"
                 onClick={() => {
-                  if (window.confirm(`Remove all ${weekSlots.length} lessons from the timetable?`))
+                  if (
+                    window.confirm(
+                      focus === "all"
+                        ? `Remove all ${weekSlots.length} lessons from the timetable?`
+                        : `Remove ${weekSlots.length} lessons for this class?`,
+                    )
+                  )
                     clearAll.mutate();
                 }}
                 disabled={clearAll.isPending}
               >
-                <Trash2 className="size-4" /> Clear timetable
+                <Trash2 className="size-4" /> {focus === "all" ? "Clear timetable" : "Clear class"}
               </Button>
             )}
-            <TimetableCsvImport classes={classes.data ?? []} existing={weekSlots} onDone={refresh} />
-            <TimetableAutoBuild classes={classes.data ?? []} existing={weekSlots} onDone={refresh} />
+            <TimetableCsvImport classes={focusClasses} existing={allSlots} onDone={refresh} />
+            <TimetableAutoBuild key={focus} classes={focusClasses} existing={allSlots} onDone={refresh} />
             {addDialog}
           </>
         }
