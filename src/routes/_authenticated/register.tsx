@@ -45,6 +45,7 @@ import {
   type Student,
 } from "@/lib/mis";
 import { useAuth } from "@/lib/useAuth";
+import { MobileRegister } from "@/components/MobileRegister";
 
 export const Route = createFileRoute("/_authenticated/register")({
   head: () => ({
