@@ -26,9 +26,9 @@ import { TimetableAutoBuild } from "@/components/TimetableAutoBuild";
 export const Route = createFileRoute("/_authenticated/timetable")({
   head: () => ({
     meta: [
-      { title: "Timetable — VerdantMIS" },
+      { title: "Timetable — BlakeMIS" },
       { name: "description", content: "Build the weekly timetable by CSV import or auto-build." },
-      { property: "og:title", content: "Timetable — VerdantMIS" },
+      { property: "og:title", content: "Timetable — BlakeMIS" },
       { property: "og:description", content: "Build the weekly timetable by CSV import or auto-build." },
       { name: "robots", content: "noindex" },
     ],

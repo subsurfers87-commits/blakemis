@@ -12,9 +12,9 @@ import { useAuth, type AppRole } from "@/lib/useAuth";
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({
     meta: [
-      { title: "Accounts — VerdantMIS" },
+      { title: "Accounts — BlakeMIS" },
       { name: "description", content: "Manage staff accounts, roles and password resets." },
-      { property: "og:title", content: "Accounts — VerdantMIS" },
+      { property: "og:title", content: "Accounts — BlakeMIS" },
       { property: "og:description", content: "Manage staff accounts, roles and password resets." },
       { name: "robots", content: "noindex" },
     ],

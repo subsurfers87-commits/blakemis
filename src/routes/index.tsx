@@ -5,13 +5,13 @@ import { Button } from "@/components/ui/button";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "VerdantMIS — School Management Information System" },
+      { title: "BlakeMIS — School Management Information System" },
       {
         name: "description",
         content:
           "Take registers, log behaviour, run detentions, set homework and design seating plans from one clean school MIS.",
       },
-      { property: "og:title", content: "VerdantMIS — School Management Information System" },
+      { property: "og:title", content: "BlakeMIS — School Management Information System" },
       {
         property: "og:description",
         content:
@@ -39,7 +39,7 @@ function Landing() {
             <div className="flex size-9 items-center justify-center rounded-md bg-primary text-primary-foreground font-bold">
               V
             </div>
-            <span className="text-lg font-semibold tracking-tight">VerdantMIS</span>
+            <span className="text-lg font-semibold tracking-tight">BlakeMIS</span>
           </div>
           <Button asChild>
             <Link to="/auth">Sign in</Link>
@@ -55,7 +55,7 @@ function Landing() {
           Every register, mark and seat — in one calm workspace.
         </h1>
         <p className="mt-4 max-w-2xl text-base text-muted-foreground">
-          VerdantMIS starts completely empty. Add your staff, import your students, build your
+          BlakeMIS starts completely empty. Add your staff, import your students, build your
           timetable, and the registers, behaviour logs, detentions and seating plans fill in as you
           work.
         </p>

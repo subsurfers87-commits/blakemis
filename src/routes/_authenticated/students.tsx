@@ -25,9 +25,9 @@ import { HOUSES, fullName, studentsQuery, type Student } from "@/lib/mis";
 export const Route = createFileRoute("/_authenticated/students")({
   head: () => ({
     meta: [
-      { title: "Students — VerdantMIS" },
+      { title: "Students — BlakeMIS" },
       { name: "description", content: "Student roll, profiles and CSV bulk import." },
-      { property: "og:title", content: "Students — VerdantMIS" },
+      { property: "og:title", content: "Students — BlakeMIS" },
       { property: "og:description", content: "Student roll, profiles and CSV bulk import." },
       { name: "robots", content: "noindex" },
     ],

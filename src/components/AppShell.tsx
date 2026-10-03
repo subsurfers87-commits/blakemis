@@ -64,7 +64,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="flex size-8 items-center justify-center rounded-md bg-sidebar-primary text-sm font-bold text-sidebar-primary-foreground">
             V
           </div>
-          <span className="text-sm font-semibold tracking-tight">VerdantMIS</span>
+          <span className="text-sm font-semibold tracking-tight">BlakeMIS</span>
         </div>
         <nav className="flex-1 space-y-0.5 overflow-y-auto px-2 pb-4">
           {nav.map((item) => {
@@ -111,7 +111,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="flex size-7 items-center justify-center rounded-md bg-primary text-xs font-bold text-primary-foreground">
             V
           </div>
-          <span className="text-sm font-semibold">VerdantMIS</span>
+          <span className="text-sm font-semibold">BlakeMIS</span>
         </div>
         <Button variant="ghost" size="icon" onClick={signOut} aria-label="Sign out">
           <LogOut className="size-4" />

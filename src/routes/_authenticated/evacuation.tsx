@@ -11,9 +11,9 @@ import { fullName, studentsQuery, today } from "@/lib/mis";
 export const Route = createFileRoute("/_authenticated/evacuation")({
   head: () => ({
     meta: [
-      { title: "Fire drill mode — VerdantMIS" },
+      { title: "Fire drill mode — BlakeMIS" },
       { name: "description", content: "Live emergency evacuation register built from today's marks." },
-      { property: "og:title", content: "Fire drill mode — VerdantMIS" },
+      { property: "og:title", content: "Fire drill mode — BlakeMIS" },
       { property: "og:description", content: "Live emergency evacuation register built from today's marks." },
       { name: "robots", content: "noindex" },
     ],

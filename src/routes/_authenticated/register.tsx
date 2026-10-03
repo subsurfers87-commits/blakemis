@@ -49,9 +49,9 @@ import { useAuth } from "@/lib/useAuth";
 export const Route = createFileRoute("/_authenticated/register")({
   head: () => ({
     meta: [
-      { title: "Class register — VerdantMIS" },
+      { title: "Class register — BlakeMIS" },
       { name: "description", content: "Take multi-period registers with live attendance counts." },
-      { property: "og:title", content: "Class register — VerdantMIS" },
+      { property: "og:title", content: "Class register — BlakeMIS" },
       { property: "og:description", content: "Take multi-period registers with live attendance counts." },
       { name: "robots", content: "noindex" },
     ],

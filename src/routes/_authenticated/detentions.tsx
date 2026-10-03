@@ -33,9 +33,9 @@ import { useAuth } from "@/lib/useAuth";
 export const Route = createFileRoute("/_authenticated/detentions")({
   head: () => ({
     meta: [
-      { title: "Detention register — VerdantMIS" },
+      { title: "Detention register — BlakeMIS" },
       { name: "description", content: "Daily centralised detention register with automatic escalation." },
-      { property: "og:title", content: "Detention register — VerdantMIS" },
+      { property: "og:title", content: "Detention register — BlakeMIS" },
       {
         property: "og:description",
         content: "Daily centralised detention register with automatic escalation.",

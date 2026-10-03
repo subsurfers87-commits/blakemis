@@ -23,9 +23,9 @@ import { DAYS, type TimetableSlot } from "@/lib/timetableBuild";
 export const Route = createFileRoute("/_authenticated/students_/$studentId")({
   head: () => ({
     meta: [
-      { title: "Student profile — VerdantMIS" },
+      { title: "Student profile — BlakeMIS" },
       { name: "description", content: "Positive points, attendance and timetable for a pupil." },
-      { property: "og:title", content: "Student profile — VerdantMIS" },
+      { property: "og:title", content: "Student profile — BlakeMIS" },
       { property: "og:description", content: "Positive points, attendance and timetable for a pupil." },
       { name: "robots", content: "noindex" },
     ],

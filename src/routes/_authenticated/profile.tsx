@@ -13,9 +13,9 @@ import { useAuth } from "@/lib/useAuth";
 export const Route = createFileRoute("/_authenticated/profile")({
   head: () => ({
     meta: [
-      { title: "My profile — VerdantMIS" },
+      { title: "My profile — BlakeMIS" },
       { name: "description", content: "Update your name, department and password." },
-      { property: "og:title", content: "My profile — VerdantMIS" },
+      { property: "og:title", content: "My profile — BlakeMIS" },
       { property: "og:description", content: "Update your name, department and password." },
       { name: "robots", content: "noindex" },
     ],

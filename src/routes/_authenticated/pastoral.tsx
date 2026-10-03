@@ -11,9 +11,9 @@ import { fullName, studentsQuery, today } from "@/lib/mis";
 export const Route = createFileRoute("/_authenticated/pastoral")({
   head: () => ({
     meta: [
-      { title: "Pastoral & safeguarding — VerdantMIS" },
+      { title: "Pastoral & safeguarding — BlakeMIS" },
       { name: "description", content: "Persistent absence tracking and first-day absence follow-up." },
-      { property: "og:title", content: "Pastoral & safeguarding — VerdantMIS" },
+      { property: "og:title", content: "Pastoral & safeguarding — BlakeMIS" },
       {
         property: "og:description",
         content: "Persistent absence tracking and first-day absence follow-up.",
