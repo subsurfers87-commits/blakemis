@@ -1,3 +1,4 @@
+import logo from "@/assets/blakemis-logo.png";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -61,9 +62,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Desktop sidebar */}
       <aside className="no-print fixed inset-y-0 left-0 hidden w-56 flex-col bg-sidebar text-sidebar-foreground lg:flex">
         <div className="flex items-center gap-2 px-4 py-4">
-          <div className="flex size-8 items-center justify-center rounded-md bg-sidebar-primary text-sm font-bold text-sidebar-primary-foreground">
-            V
-          </div>
+          <img src={logo} alt="BlakeMIS logo" className="size-8 rounded-md bg-sidebar object-contain" />
           <span className="text-sm font-semibold tracking-tight">BlakeMIS</span>
         </div>
         <nav className="flex-1 space-y-0.5 overflow-y-auto px-2 pb-4">
@@ -108,9 +107,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Mobile top bar */}
       <header className="no-print flex items-center justify-between border-b border-border bg-card px-4 py-3 lg:hidden">
         <div className="flex items-center gap-2">
-          <div className="flex size-7 items-center justify-center rounded-md bg-primary text-xs font-bold text-primary-foreground">
-            V
-          </div>
+          <img src={logo} alt="BlakeMIS logo" className="size-7 rounded-md bg-sidebar object-contain" />
           <span className="text-sm font-semibold">BlakeMIS</span>
         </div>
         <Button variant="ghost" size="icon" onClick={signOut} aria-label="Sign out">

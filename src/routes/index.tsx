@@ -1,3 +1,4 @@
+import logo from "@/assets/blakemis-logo.png";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { CalendarCheck, ClipboardList, GraduationCap, LayoutGrid, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -36,9 +37,7 @@ function Landing() {
       <header className="border-b border-border bg-card">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
           <div className="flex items-center gap-2">
-            <div className="flex size-9 items-center justify-center rounded-md bg-primary text-primary-foreground font-bold">
-              V
-            </div>
+            <img src={logo} alt="BlakeMIS logo" className="size-9 rounded-md bg-sidebar object-contain" />
             <span className="text-lg font-semibold tracking-tight">BlakeMIS</span>
           </div>
           <Button asChild>

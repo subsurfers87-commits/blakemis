@@ -1,3 +1,4 @@
+import logo from "@/assets/blakemis-logo.png";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -73,9 +74,7 @@ function AuthPage() {
     <div className="flex min-h-screen items-center justify-center bg-background px-4 py-12">
       <div className="w-full max-w-md">
         <Link to="/" className="mb-6 flex items-center justify-center gap-2">
-          <div className="flex size-9 items-center justify-center rounded-md bg-primary font-bold text-primary-foreground">
-            V
-          </div>
+          <img src={logo} alt="BlakeMIS logo" className="size-9 rounded-md bg-sidebar object-contain" />
           <span className="text-lg font-semibold tracking-tight">BlakeMIS</span>
         </Link>
 
