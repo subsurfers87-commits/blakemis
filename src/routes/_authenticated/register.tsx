@@ -225,7 +225,26 @@ function RegisterPage() {
   ];
 
   return (
-    <div className={projector ? "text-base" : ""}>
+    <>
+    <div className="md:hidden">
+      <MobileRegister
+        classes={classes.data ?? []}
+        classId={classId}
+        onClassChange={setClassId}
+        currentClass={currentClass}
+        teacherName={teacherName}
+        date={date}
+        period={activePeriod}
+        onPeriodChange={setActivePeriod}
+        roster={roster.data ?? []}
+        getMark={(sid) => marks[key(sid, activePeriod)]?.code}
+        setMark={(sid, code) => setMark(sid, activePeriod, code)}
+        onSave={() => save.mutate()}
+        saving={save.isPending}
+        dirty={dirty}
+      />
+    </div>
+    <div className={`hidden md:block ${projector ? "text-base" : ""}`}>
       {/* Action toolbar */}
       <div className="no-print sticky top-0 z-20 border-b border-border bg-card">
         <div className="flex flex-wrap items-center gap-2 px-4 py-3 lg:px-6">
@@ -564,5 +583,6 @@ function RegisterPage() {
         )}
       </div>
     </div>
+    </>
   );
 }
