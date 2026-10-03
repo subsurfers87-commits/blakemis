@@ -19,6 +19,7 @@ import { Route as AuthenticatedDashboardRouteImport } from './routes/_authentica
 import { Route as AuthenticatedDetentionsRouteImport } from './routes/_authenticated/detentions'
 import { Route as AuthenticatedEvacuationRouteImport } from './routes/_authenticated/evacuation'
 import { Route as AuthenticatedHomeworkRouteImport } from './routes/_authenticated/homework'
+import { Route as AuthenticatedMeRouteImport } from './routes/_authenticated/me'
 import { Route as AuthenticatedPastoralRouteImport } from './routes/_authenticated/pastoral'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
 import { Route as AuthenticatedRegisterRouteImport } from './routes/_authenticated/register'
@@ -76,6 +77,11 @@ const AuthenticatedHomeworkRoute = AuthenticatedHomeworkRouteImport.update({
   path: '/homework',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedMeRoute = AuthenticatedMeRouteImport.update({
+  id: '/me',
+  path: '/me',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedPastoralRoute = AuthenticatedPastoralRouteImport.update({
   id: '/pastoral',
   path: '/pastoral',
@@ -123,6 +129,7 @@ export interface FileRoutesByFullPath {
   '/detentions': typeof AuthenticatedDetentionsRoute
   '/evacuation': typeof AuthenticatedEvacuationRoute
   '/homework': typeof AuthenticatedHomeworkRoute
+  '/me': typeof AuthenticatedMeRoute
   '/pastoral': typeof AuthenticatedPastoralRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/register': typeof AuthenticatedRegisterRoute
@@ -141,6 +148,7 @@ export interface FileRoutesByTo {
   '/detentions': typeof AuthenticatedDetentionsRoute
   '/evacuation': typeof AuthenticatedEvacuationRoute
   '/homework': typeof AuthenticatedHomeworkRoute
+  '/me': typeof AuthenticatedMeRoute
   '/pastoral': typeof AuthenticatedPastoralRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/register': typeof AuthenticatedRegisterRoute
@@ -161,6 +169,7 @@ export interface FileRoutesById {
   '/_authenticated/detentions': typeof AuthenticatedDetentionsRoute
   '/_authenticated/evacuation': typeof AuthenticatedEvacuationRoute
   '/_authenticated/homework': typeof AuthenticatedHomeworkRoute
+  '/_authenticated/me': typeof AuthenticatedMeRoute
   '/_authenticated/pastoral': typeof AuthenticatedPastoralRoute
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
   '/_authenticated/register': typeof AuthenticatedRegisterRoute
@@ -181,6 +190,7 @@ export interface FileRouteTypes {
     | '/detentions'
     | '/evacuation'
     | '/homework'
+    | '/me'
     | '/pastoral'
     | '/profile'
     | '/register'
@@ -199,6 +209,7 @@ export interface FileRouteTypes {
     | '/detentions'
     | '/evacuation'
     | '/homework'
+    | '/me'
     | '/pastoral'
     | '/profile'
     | '/register'
@@ -218,6 +229,7 @@ export interface FileRouteTypes {
     | '/_authenticated/detentions'
     | '/_authenticated/evacuation'
     | '/_authenticated/homework'
+    | '/_authenticated/me'
     | '/_authenticated/pastoral'
     | '/_authenticated/profile'
     | '/_authenticated/register'
@@ -305,6 +317,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedHomeworkRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/me': {
+      id: '/_authenticated/me'
+      path: '/me'
+      fullPath: '/me'
+      preLoaderRoute: typeof AuthenticatedMeRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/pastoral': {
       id: '/_authenticated/pastoral'
       path: '/pastoral'
@@ -365,6 +384,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedDetentionsRoute: typeof AuthenticatedDetentionsRoute
   AuthenticatedEvacuationRoute: typeof AuthenticatedEvacuationRoute
   AuthenticatedHomeworkRoute: typeof AuthenticatedHomeworkRoute
+  AuthenticatedMeRoute: typeof AuthenticatedMeRoute
   AuthenticatedPastoralRoute: typeof AuthenticatedPastoralRoute
   AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
   AuthenticatedRegisterRoute: typeof AuthenticatedRegisterRoute
@@ -382,6 +402,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedDetentionsRoute: AuthenticatedDetentionsRoute,
   AuthenticatedEvacuationRoute: AuthenticatedEvacuationRoute,
   AuthenticatedHomeworkRoute: AuthenticatedHomeworkRoute,
+  AuthenticatedMeRoute: AuthenticatedMeRoute,
   AuthenticatedPastoralRoute: AuthenticatedPastoralRoute,
   AuthenticatedProfileRoute: AuthenticatedProfileRoute,
   AuthenticatedRegisterRoute: AuthenticatedRegisterRoute,

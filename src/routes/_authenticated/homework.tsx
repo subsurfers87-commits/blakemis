@@ -33,9 +33,9 @@ import { useAuth } from "@/lib/useAuth";
 export const Route = createFileRoute("/_authenticated/homework")({
   head: () => ({
     meta: [
-      { title: "Homework — VerdantMIS" },
+      { title: "Homework — BlakeMIS" },
       { name: "description", content: "Set homework, track submissions and grade with feedback." },
-      { property: "og:title", content: "Homework — VerdantMIS" },
+      { property: "og:title", content: "Homework — BlakeMIS" },
       { property: "og:description", content: "Set homework, track submissions and grade with feedback." },
       { name: "robots", content: "noindex" },
     ],

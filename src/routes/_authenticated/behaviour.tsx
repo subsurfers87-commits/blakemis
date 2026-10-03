@@ -26,9 +26,9 @@ import { useAuth } from "@/lib/useAuth";
 export const Route = createFileRoute("/_authenticated/behaviour")({
   head: () => ({
     meta: [
-      { title: "Behaviour — VerdantMIS" },
+      { title: "Behaviour — BlakeMIS" },
       { name: "description", content: "Log praise and incidents, and track live house point totals." },
-      { property: "og:title", content: "Behaviour — VerdantMIS" },
+      { property: "og:title", content: "Behaviour — BlakeMIS" },
       { property: "og:description", content: "Log praise and incidents, and track live house point totals." },
       { name: "robots", content: "noindex" },
     ],

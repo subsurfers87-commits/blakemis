@@ -1,0 +1,220 @@
+import { useState } from "react";
+import { ChevronRight } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { MARK_CODES, PERIODS, type SchoolClass, type Student } from "@/lib/mis";
+
+const PRESENT = new Set(["/", "\\"]);
+const OTHER_CODES = MARK_CODES.filter((m) => !["/", "\\", "L"].includes(m.code));
+
+type Props = {
+  classes: SchoolClass[];
+  classId: string | null;
+  onClassChange: (id: string) => void;
+  currentClass: SchoolClass | null;
+  teacherName: string;
+  date: string;
+  period: number;
+  onPeriodChange: (p: number) => void;
+  roster: Student[];
+  getMark: (studentId: string) => string | undefined;
+  setMark: (studentId: string, code: string | undefined) => void;
+  onSave: () => void;
+  saving: boolean;
+  dirty: boolean;
+};
+
+function initials(s: Student) {
+  return `${s.first_name[0] ?? ""}${s.last_name[0] ?? ""}`.toUpperCase();
+}
+
+function markStyle(code: string | undefined) {
+  if (!code) return "bg-muted text-muted-foreground";
+  if (PRESENT.has(code)) return "bg-success text-success-foreground";
+  if (code === "L") return "bg-warning text-warning-foreground";
+  if (code === "N" || code === "E") return "bg-destructive text-destructive-foreground";
+  return "bg-info text-info-foreground";
+}
+
+export function MobileRegister(p: Props) {
+  const [setAllOpen, setSetAllOpen] = useState(false);
+  const [otherOpen, setOtherOpen] = useState(false);
+  const [picking, setPicking] = useState<Student | null>(null);
+
+  const counts = p.roster.reduce(
+    (a, s) => {
+      const m = p.getMark(s.id);
+      if (!m) return a;
+      if (PRESENT.has(m)) a.present++;
+      else if (m === "L") a.late++;
+      else a.other++;
+      return a;
+    },
+    { present: 0, late: 0, other: 0 },
+  );
+  const total = p.roster.length;
+
+  const applyAll = (code: string) => {
+    for (const s of p.roster) p.setMark(s.id, code);
+    setSetAllOpen(false);
+    setOtherOpen(false);
+  };
+
+  return (
+    <div className="pb-24">
+      <div className="border-b border-border bg-card px-4 py-4">
+        <h1 className="text-xl font-semibold tracking-tight">Take Register</h1>
+        <p className="text-sm text-muted-foreground">
+          {new Date(p.date).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}
+        </p>
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <Select value={p.classId ?? ""} onValueChange={p.onClassChange}>
+            <SelectTrigger><SelectValue placeholder="Class" /></SelectTrigger>
+            <SelectContent>
+              {p.classes.map((c) => (
+                <SelectItem key={c.id} value={c.id}>{c.class_code}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select value={String(p.period)} onValueChange={(v) => p.onPeriodChange(Number(v))}>
+            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {PERIODS.map((x) => (
+                <SelectItem key={x.num} value={String(x.num)}>{x.label}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+
+      <dl className="divide-y divide-border border-b border-border bg-card text-sm">
+        {[
+          ["Main Teacher", p.teacherName || "—"],
+          ["Class & Tutor Group", p.currentClass ? `${p.currentClass.class_code} · ${p.currentClass.subject}` : "—"],
+          ["Room", p.currentClass?.room_num || "—"],
+        ].map(([k, v]) => (
+          <div key={k} className="flex items-center justify-between px-4 py-3">
+            <dt className="text-muted-foreground">{k}</dt>
+            <dd className="font-medium">{v}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <div className="grid grid-cols-3 gap-2 p-4">
+        {[
+          ["Present", counts.present, "text-success"],
+          ["Late", counts.late, "text-warning-foreground"],
+          ["Other", counts.other, "text-info"],
+        ].map(([label, n, tone]) => (
+          <div key={label as string} className="rounded-lg border border-border bg-card p-3 text-center shadow-card">
+            <p className={`text-2xl font-semibold ${tone}`}>
+              {n}<span className="text-sm text-muted-foreground">/{total}</span>
+            </p>
+            <p className="text-xs text-muted-foreground">{label}</p>
+          </div>
+        ))}
+      </div>
+
+      <div className="flex items-center justify-between px-4 pb-2">
+        <h2 className="text-sm font-semibold">Pupils</h2>
+        <Button variant="outline" size="sm" onClick={() => setSetAllOpen(true)} disabled={!total}>
+          Set All
+        </Button>
+      </div>
+
+      {total === 0 ? (
+        <p className="px-4 py-8 text-center text-sm text-muted-foreground">No pupils in this class yet.</p>
+      ) : (
+        <ul className="divide-y divide-border border-y border-border bg-card">
+          {p.roster.map((s) => {
+            const m = p.getMark(s.id);
+            return (
+              <li key={s.id}>
+                <button
+                  type="button"
+                  onClick={() => setPicking(s)}
+                  className="flex w-full items-center gap-3 px-4 py-3 text-left active:bg-accent"
+                >
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-semibold text-accent-foreground">
+                    {initials(s)}
+                  </span>
+                  <span className="flex-1">
+                    <span className="block font-medium">{s.first_name} {s.last_name}</span>
+                    {s.medical_notes && <span className="text-xs text-destructive">Medical</span>}
+                  </span>
+                  <span className={`flex size-10 items-center justify-center rounded-md text-base font-bold ${markStyle(m)}`}>
+                    {m ?? "–"}
+                  </span>
+                  <ChevronRight className="size-4 text-muted-foreground" />
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      <div className="fixed inset-x-0 bottom-14 z-30 border-t border-border bg-card p-3">
+        <Button className="h-12 w-full text-base" onClick={p.onSave} disabled={!p.dirty || p.saving}>
+          {p.saving ? "Saving…" : "Submit register"}
+        </Button>
+      </div>
+
+      <Sheet open={setAllOpen} onOpenChange={setSetAllOpen}>
+        <SheetContent side="bottom" className="rounded-t-xl">
+          <SheetHeader><SheetTitle>Set All</SheetTitle></SheetHeader>
+          <div className="grid gap-2 p-4">
+            <Button className="h-12" onClick={() => applyAll("/")}>Present (/)</Button>
+            <Button className="h-12" variant="secondary" onClick={() => applyAll("L")}>Late (L)</Button>
+            <Button className="h-12" variant="outline" onClick={() => setOtherOpen(true)}>Other</Button>
+          </div>
+        </SheetContent>
+      </Sheet>
+
+      <Sheet open={otherOpen} onOpenChange={setOtherOpen}>
+        <SheetContent side="bottom" className="rounded-t-xl">
+          <SheetHeader><SheetTitle>Set All — Other</SheetTitle></SheetHeader>
+          <div className="grid gap-2 p-4">
+            {OTHER_CODES.map((m) => (
+              <Button key={m.code} variant="outline" className="h-11 justify-start" onClick={() => applyAll(m.code)}>
+                <span className="w-6 font-bold">{m.code}</span> {m.label}
+              </Button>
+            ))}
+          </div>
+        </SheetContent>
+      </Sheet>
+
+      <Sheet open={!!picking} onOpenChange={(o) => !o && setPicking(null)}>
+        <SheetContent side="bottom" className="max-h-[85vh] overflow-y-auto rounded-t-xl">
+          <SheetHeader>
+            <SheetTitle>{picking ? `${picking.first_name} ${picking.last_name}` : ""}</SheetTitle>
+          </SheetHeader>
+          <div className="grid gap-2 p-4">
+            {MARK_CODES.map((m) => (
+              <Button
+                key={m.code}
+                variant={picking && p.getMark(picking.id) === m.code ? "default" : "outline"}
+                className="h-11 justify-start"
+                onClick={() => {
+                  if (picking) p.setMark(picking.id, m.code);
+                  setPicking(null);
+                }}
+              >
+                <span className="w-6 font-bold">{m.code}</span> {m.label}
+              </Button>
+            ))}
+            <Button
+              variant="ghost"
+              onClick={() => {
+                if (picking) p.setMark(picking.id, undefined);
+                setPicking(null);
+              }}
+            >
+              Clear mark
+            </Button>
+          </div>
+        </SheetContent>
+      </Sheet>
+    </div>
+  );
+}

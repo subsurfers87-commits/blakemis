@@ -26,9 +26,9 @@ import { ClassCsvImport } from "@/components/ClassCsvImport";
 export const Route = createFileRoute("/_authenticated/classes")({
   head: () => ({
     meta: [
-      { title: "Classes — VerdantMIS" },
+      { title: "Classes — BlakeMIS" },
       { name: "description", content: "Create teaching classes, assign rooms and enrol students." },
-      { property: "og:title", content: "Classes — VerdantMIS" },
+      { property: "og:title", content: "Classes — BlakeMIS" },
       { property: "og:description", content: "Create teaching classes, assign rooms and enrol students." },
       { name: "robots", content: "noindex" },
     ],

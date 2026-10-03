@@ -11,9 +11,9 @@ import { Flame, Timer, Users, GraduationCap, AlertTriangle } from "lucide-react"
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
     meta: [
-      { title: "Dashboard — VerdantMIS" },
+      { title: "Dashboard — BlakeMIS" },
       { name: "description", content: "Today's registers, detentions and house points at a glance." },
-      { property: "og:title", content: "Dashboard — VerdantMIS" },
+      { property: "og:title", content: "Dashboard — BlakeMIS" },
       { property: "og:description", content: "Today's registers, detentions and house points at a glance." },
       { name: "robots", content: "noindex" },
     ],
@@ -138,7 +138,7 @@ function Dashboard() {
               <div>
                 <h2 className="text-sm font-semibold">Set up your school</h2>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  VerdantMIS is empty. Work through these steps to get registers running.
+                  BlakeMIS is empty. Work through these steps to get registers running.
                 </p>
                 <ol className="mt-3 space-y-2 text-sm">
                   <li>

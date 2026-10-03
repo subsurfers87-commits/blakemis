@@ -44,9 +44,9 @@ import { useAuth } from "@/lib/useAuth";
 export const Route = createFileRoute("/_authenticated/seating")({
   head: () => ({
     meta: [
-      { title: "Seating plans — VerdantMIS" },
+      { title: "Seating plans — BlakeMIS" },
       { name: "description", content: "Design classroom layouts and take a register from the seating plan." },
-      { property: "og:title", content: "Seating plans — VerdantMIS" },
+      { property: "og:title", content: "Seating plans — BlakeMIS" },
       {
         property: "og:description",
         content: "Design classroom layouts and take a register from the seating plan.",

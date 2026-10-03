@@ -80,13 +80,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "VerdantMIS — School Management Information System" },
+      { title: "BlakeMIS — School Management Information System" },
       {
         name: "description",
         content:
-          "VerdantMIS is a browser-based school MIS for registers, behaviour, detentions, homework and seating plans.",
+          "BlakeMIS is a browser-based school MIS for registers, behaviour, detentions, homework and seating plans.",
       },
-      { property: "og:title", content: "VerdantMIS — School Management Information System" },
+      { property: "og:title", content: "BlakeMIS — School Management Information System" },
       {
         property: "og:description",
         content: "Registers, behaviour, detentions, homework and seating plans in one place.",

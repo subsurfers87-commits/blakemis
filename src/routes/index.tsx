@@ -1,3 +1,4 @@
+import logo from "@/assets/blakemis-logo.png";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { CalendarCheck, ClipboardList, GraduationCap, LayoutGrid, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -5,13 +6,13 @@ import { Button } from "@/components/ui/button";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "VerdantMIS — School Management Information System" },
+      { title: "BlakeMIS — School Management Information System" },
       {
         name: "description",
         content:
           "Take registers, log behaviour, run detentions, set homework and design seating plans from one clean school MIS.",
       },
-      { property: "og:title", content: "VerdantMIS — School Management Information System" },
+      { property: "og:title", content: "BlakeMIS — School Management Information System" },
       {
         property: "og:description",
         content:
@@ -36,10 +37,8 @@ function Landing() {
       <header className="border-b border-border bg-card">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
           <div className="flex items-center gap-2">
-            <div className="flex size-9 items-center justify-center rounded-md bg-primary text-primary-foreground font-bold">
-              V
-            </div>
-            <span className="text-lg font-semibold tracking-tight">VerdantMIS</span>
+            <img src={logo} alt="BlakeMIS logo" className="size-9 rounded-md bg-sidebar object-contain" />
+            <span className="text-lg font-semibold tracking-tight">BlakeMIS</span>
           </div>
           <Button asChild>
             <Link to="/auth">Sign in</Link>
@@ -55,7 +54,7 @@ function Landing() {
           Every register, mark and seat — in one calm workspace.
         </h1>
         <p className="mt-4 max-w-2xl text-base text-muted-foreground">
-          VerdantMIS starts completely empty. Add your staff, import your students, build your
+          BlakeMIS starts completely empty. Add your staff, import your students, build your
           timetable, and the registers, behaviour logs, detentions and seating plans fill in as you
           work.
         </p>

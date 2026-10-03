@@ -23,9 +23,9 @@ import { DAYS, type TimetableSlot } from "@/lib/timetableBuild";
 export const Route = createFileRoute("/_authenticated/students_/$studentId")({
   head: () => ({
     meta: [
-      { title: "Student profile — VerdantMIS" },
+      { title: "Student profile — BlakeMIS" },
       { name: "description", content: "Positive points, attendance and timetable for a pupil." },
-      { property: "og:title", content: "Student profile — VerdantMIS" },
+      { property: "og:title", content: "Student profile — BlakeMIS" },
       { property: "og:description", content: "Positive points, attendance and timetable for a pupil." },
       { name: "robots", content: "noindex" },
     ],
@@ -127,11 +127,16 @@ function StudentPage() {
         subtitle={[s.year_group && `Year ${s.year_group}`, s.roll_group, s.house].filter(Boolean).join(" · ")}
         actions={
           <>
-            <Button variant="outline" asChild>
-              <Link to="/students">
-                <ArrowLeft className="size-4" /> Students
-              </Link>
-            </Button>
+            {isStaff && (
+              <Button variant="outline" asChild>
+                <Link to="/students">
+                  <ArrowLeft className="size-4" /> Students
+                </Link>
+              </Button>
+            )}
+            {isStaff && (
+              <PupilLoginButton studentId={s.id} linked={!!s.user_id} onDone={() => data.refetch()} />
+            )}
             {isStaff && (
               <Button onClick={() => setOpen(true)}>
                 <Star className="size-4" /> Add positive
