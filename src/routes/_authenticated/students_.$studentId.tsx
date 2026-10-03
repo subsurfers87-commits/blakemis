@@ -127,11 +127,16 @@ function StudentPage() {
         subtitle={[s.year_group && `Year ${s.year_group}`, s.roll_group, s.house].filter(Boolean).join(" · ")}
         actions={
           <>
-            <Button variant="outline" asChild>
-              <Link to="/students">
-                <ArrowLeft className="size-4" /> Students
-              </Link>
-            </Button>
+            {isStaff && (
+              <Button variant="outline" asChild>
+                <Link to="/students">
+                  <ArrowLeft className="size-4" /> Students
+                </Link>
+              </Button>
+            )}
+            {isStaff && (
+              <PupilLoginButton studentId={s.id} linked={!!s.user_id} onDone={() => data.refetch()} />
+            )}
             {isStaff && (
               <Button onClick={() => setOpen(true)}>
                 <Star className="size-4" /> Add positive
