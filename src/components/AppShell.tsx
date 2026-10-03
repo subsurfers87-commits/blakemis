@@ -15,7 +15,7 @@ import {
   User,
   Users,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/useAuth";
 import { Button } from "@/components/ui/button";
@@ -44,8 +44,18 @@ const mobileNav = [
   { to: "/profile", label: "Profile", icon: User },
 ] as const;
 
+const pupilNav = [
+  { to: "/me", label: "My page", icon: Home },
+  { to: "/profile", label: "Profile", icon: User },
+] as const;
+
+const PUPIL_PATHS = ["/me", "/profile", "/students/"];
+
 export function AppShell({ children }: { children: ReactNode }) {
-  const { fullName, roles } = useAuth();
+  const { fullName, roles, isStaff, loading } = useAuth();
+  const isPupilOnly = !loading && !isStaff;
+  const desktopNav = isPupilOnly ? pupilNav : nav;
+  const bottomNav = isPupilOnly ? pupilNav : mobileNav;
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
@@ -57,6 +67,14 @@ export function AppShell({ children }: { children: ReactNode }) {
     navigate({ to: "/auth", replace: true });
   };
 
+  useEffect(() => {
+    if (isPupilOnly && !PUPIL_PATHS.some((p) => pathname.startsWith(p))) {
+      navigate({ to: "/me", replace: true });
+    }
+  }, [isPupilOnly, pathname, navigate]);
+
+  if (loading) return <div className="p-6 text-sm text-muted-foreground">Loading…</div>;
+
   return (
     <div className="min-h-screen bg-background">
       {/* Desktop sidebar */}
@@ -66,7 +84,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <span className="text-sm font-semibold tracking-tight">BlakeMIS</span>
         </div>
         <nav className="flex-1 space-y-0.5 overflow-y-auto px-2 pb-4">
-          {nav.map((item) => {
+          {desktopNav.map((item) => {
             const active = pathname.startsWith(item.to);
             return (
               <Link
@@ -118,8 +136,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       <main className="pb-20 lg:pb-0 lg:pl-56">{children}</main>
 
       {/* Mobile bottom nav */}
-      <nav className="no-print fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t border-border bg-card lg:hidden">
-        {mobileNav.map((item) => {
+      <nav style={{ gridTemplateColumns: `repeat(${bottomNav.length}, minmax(0, 1fr))` }} className="no-print fixed inset-x-0 bottom-0 z-30 grid border-t border-border bg-card lg:hidden">
+        {bottomNav.map((item) => {
           const active = pathname.startsWith(item.to);
           return (
             <Link
