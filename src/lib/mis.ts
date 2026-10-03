@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 export type Student = {
   id: string;
   first_name: string;
+  user_id?: string | null;
   last_name: string;
   dob: string | null;
   gender: string | null;
