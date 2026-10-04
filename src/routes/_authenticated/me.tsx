@@ -20,7 +20,7 @@ export const Route = createFileRoute("/_authenticated/me")({
 });
 
 function MePage() {
-  const { user } = useAuth();
+  const { user, roles } = useAuth();
   const q = useQuery({
     queryKey: ["my-student", user?.id],
     enabled: !!user,
@@ -29,6 +29,7 @@ function MePage() {
       return data;
     },
   });
+  if (roles.includes("parent")) return <Navigate to="/children" replace />;
   if (q.isLoading || !user) return <div className="p-6 text-sm text-muted-foreground">Loading…</div>;
   if (q.data) return <Navigate to="/students/$studentId" params={{ studentId: q.data.id }} replace />;
   return (
