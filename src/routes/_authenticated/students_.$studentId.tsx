@@ -19,6 +19,8 @@ import {
 import { useAuth } from "@/lib/useAuth";
 import { MARK_CODES, PERIODS, type SchoolClass, type Student } from "@/lib/mis";
 import { DAYS, type TimetableSlot } from "@/lib/timetableBuild";
+import { ParentLoginButton, PupilLoginButton } from "@/components/AccountLinkButtons";
+import { StudentPortalSections } from "@/components/StudentPortalSections";
 
 export const Route = createFileRoute("/_authenticated/students_/$studentId")({
   head: () => ({
@@ -138,6 +140,13 @@ function StudentPage() {
               <PupilLoginButton studentId={s.id} linked={!!s.user_id} onDone={() => data.refetch()} />
             )}
             {isStaff && (
+              <ParentLoginButton
+                studentId={s.id}
+                linked={!!(s as Student & { parent_user_id?: string | null }).parent_user_id}
+                onDone={() => data.refetch()}
+              />
+            )}
+            {isStaff && (
               <Button onClick={() => setOpen(true)}>
                 <Star className="size-4" /> Add positive
               </Button>
@@ -208,6 +217,8 @@ function StudentPage() {
             )}
           </section>
         </div>
+
+        <StudentPortalSections studentId={s.id} classIds={d.classes.map((c) => c.id)} />
 
         <section className="rounded-lg border border-border bg-card p-4 shadow-card">
           <h2 className="mb-2 font-semibold">Timetable</h2>

@@ -7,6 +7,7 @@ import {
   ClipboardCheck,
   Flame,
   GraduationCap,
+  Bell,
   Home,
   LayoutGrid,
   LogOut,
@@ -32,6 +33,7 @@ const nav = [
   { to: "/students", label: "Students", icon: Users },
   { to: "/classes", label: "Classes", icon: GraduationCap },
   { to: "/pastoral", label: "Pastoral", icon: ShieldAlert },
+  { to: "/alerts", label: "Alerts", icon: Bell },
   { to: "/admin", label: "Accounts", icon: User },
 ] as const;
 
@@ -49,13 +51,19 @@ const pupilNav = [
   { to: "/profile", label: "Profile", icon: User },
 ] as const;
 
-const PUPIL_PATHS = ["/me", "/profile", "/students/"];
+const parentNav = [
+  { to: "/children", label: "My children", icon: Users },
+  { to: "/profile", label: "Profile", icon: User },
+] as const;
+
+const PUPIL_PATHS = ["/me", "/children", "/profile", "/students/"];
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { fullName, roles, isStaff, loading } = useAuth();
   const isPupilOnly = !loading && !isStaff;
-  const desktopNav = isPupilOnly ? pupilNav : nav;
-  const bottomNav = isPupilOnly ? pupilNav : mobileNav;
+  const isParent = isPupilOnly && roles.includes("parent");
+  const desktopNav = isParent ? parentNav : isPupilOnly ? pupilNav : nav;
+  const bottomNav = isParent ? parentNav : isPupilOnly ? pupilNav : mobileNav;
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
@@ -69,9 +77,9 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (isPupilOnly && !PUPIL_PATHS.some((p) => pathname.startsWith(p))) {
-      navigate({ to: "/me", replace: true });
+      navigate({ to: isParent ? "/children" : "/me", replace: true });
     }
-  }, [isPupilOnly, pathname, navigate]);
+  }, [isPupilOnly, isParent, pathname, navigate]);
 
   if (loading) return <div className="p-6 text-sm text-muted-foreground">Loading…</div>;
 
