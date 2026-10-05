@@ -2,6 +2,75 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
+const FRIENDLY_WORDS = [
+  "badger",
+  "birch",
+  "comet",
+  "falcon",
+  "maple",
+  "otter",
+  "robin",
+  "silver",
+] as const;
+
+function randomInt(max: number) {
+  const values = new Uint32Array(1);
+  crypto.getRandomValues(values);
+  return values[0] % max;
+}
+
+function loginBase(firstName: string, lastName: string) {
+  return `${firstName}${lastName.slice(0, 1)}`.toLowerCase().replace(/[^a-z0-9]/g, "") || "pupil";
+}
+
+export const generatePupilLogin = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ studentId: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { data: staff } = await context.supabase.rpc("is_staff", { _user_id: context.userId });
+    if (!staff) throw new Error("Only staff can create pupil logins");
+
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: student, error: studentError } = await supabaseAdmin
+      .from("students")
+      .select("id, first_name, last_name, user_id")
+      .eq("id", data.studentId)
+      .maybeSingle();
+    if (studentError || !student) throw new Error("Pupil not found");
+    if (student.user_id) throw new Error("This pupil already has a login");
+
+    const password = `${FRIENDLY_WORDS[randomInt(FRIENDLY_WORDS.length)]}-${randomInt(90) + 10}-${FRIENDLY_WORDS[randomInt(FRIENDLY_WORDS.length)]}`;
+    for (let attempt = 0; attempt < 8; attempt++) {
+      const username = `${loginBase(student.first_name, student.last_name)}${FRIENDLY_WORDS[randomInt(FRIENDLY_WORDS.length)]}${randomInt(90) + 10}`;
+      const email = `${username}@pupil.blakemis.local`;
+      const { data: created, error } = await supabaseAdmin.auth.admin.createUser({
+        email,
+        password,
+        email_confirm: true,
+        user_metadata: { full_name: `${student.first_name} ${student.last_name}`, pupil_username: username },
+      });
+      if (error) {
+        if (error.message.toLowerCase().includes("already")) continue;
+        throw new Error(error.message);
+      }
+      if (!created.user) throw new Error("Could not create login");
+      await supabaseAdmin.from("user_roles").delete().eq("user_id", created.user.id);
+      const { error: roleError } = await supabaseAdmin
+        .from("user_roles")
+        .insert({ user_id: created.user.id, role: "student" });
+      const { error: linkError } = await supabaseAdmin
+        .from("students")
+        .update({ user_id: created.user.id })
+        .eq("id", student.id);
+      if (roleError || linkError) {
+        await supabaseAdmin.auth.admin.deleteUser(created.user.id);
+        throw new Error(roleError?.message ?? linkError?.message ?? "Could not link login");
+      }
+      return { username, password };
+    }
+    throw new Error("Could not generate a unique pupil login. Please try again.");
+  });
+
 export const createPupilLogin = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) =>

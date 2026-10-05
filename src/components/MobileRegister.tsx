@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -59,6 +59,12 @@ export function MobileRegister(p: Props) {
     for (const s of p.roster) p.setMark(s.id, code);
     setSetAllOpen(false);
     setOtherOpen(false);
+  };
+
+  const pickingIndex = picking ? p.roster.findIndex((student) => student.id === picking.id) : -1;
+  const movePupil = (offset: number) => {
+    const next = p.roster[pickingIndex + offset];
+    if (next) setPicking(next);
   };
 
   return (
@@ -197,7 +203,6 @@ export function MobileRegister(p: Props) {
                 className="h-11 justify-start"
                 onClick={() => {
                   if (picking) p.setMark(picking.id, m.code);
-                  setPicking(null);
                 }}
               >
                 <span className="w-6 font-bold">{m.code}</span> {m.label}
@@ -212,6 +217,14 @@ export function MobileRegister(p: Props) {
             >
               Clear mark
             </Button>
+            <div className="mt-2 grid grid-cols-2 gap-2 border-t border-border pt-3">
+              <Button variant="outline" disabled={pickingIndex <= 0} onClick={() => movePupil(-1)}>
+                <ChevronLeft className="size-4" /> Previous
+              </Button>
+              <Button disabled={pickingIndex < 0 || pickingIndex >= p.roster.length - 1} onClick={() => movePupil(1)}>
+                Next <ChevronRight className="size-4" />
+              </Button>
+            </div>
           </div>
         </SheetContent>
       </Sheet>

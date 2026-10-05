@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
-import { CalendarDays, Plus, Trash2 } from "lucide-react";
+import { CalendarDays, Plus, Printer, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { EmptyState, PageHeader } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
@@ -192,6 +192,9 @@ function TimetablePage() {
         subtitle="Weekly lesson grid — import a file or auto-build in one go"
         actions={
           <>
+            <Button variant="outline" onClick={() => window.print()}>
+              <Printer className="size-4" /> Print
+            </Button>
             <Select
               value={focus}
               onValueChange={(v) => {
@@ -237,6 +240,10 @@ function TimetablePage() {
       />
 
       <div className="p-4 lg:p-6">
+        <div className="print-only mb-4">
+          <h1 className="text-2xl font-semibold">{focus === "all" ? "Whole school timetable" : `${findClass(focus)?.class_code ?? "Class"} timetable`}</h1>
+          {focus !== "all" && <p className="text-sm">{findClass(focus)?.subject}</p>}
+        </div>
         {conflicts.size > 0 && (
           <p className="mb-3 rounded-md border border-destructive bg-destructive/10 px-3 py-2 text-sm text-destructive">
             Some rooms are double-booked — clashing lessons are shown in red.
@@ -254,7 +261,7 @@ function TimetablePage() {
             }
           />
         ) : (
-          <div className="overflow-x-auto rounded-lg border border-border bg-card shadow-card">
+          <div className="print-timetable overflow-x-auto rounded-lg border border-border bg-card shadow-card">
             <table className="mis-grid">
               <thead>
                 <tr>
@@ -292,7 +299,7 @@ function TimetablePage() {
                                 type="button"
                                 onClick={() => removeSlot.mutate(s.id)}
                                 aria-label="Remove slot"
-                                className="ml-auto"
+                                className="no-print ml-auto"
                               >
                                 <Trash2 className="size-3 text-destructive" />
                               </button>

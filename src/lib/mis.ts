@@ -126,7 +126,7 @@ export function markTone(code: string): string {
   const entry = MARK_CODES.find((m) => m.code === code);
   switch (entry?.tone) {
     case "present":
-      return "bg-primary text-primary-foreground border-primary";
+      return "bg-success text-success-foreground border-success";
     case "late":
       return "bg-warning text-warning-foreground border-warning";
     case "absent":
