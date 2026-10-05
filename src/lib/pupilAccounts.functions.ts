@@ -16,7 +16,7 @@ const FRIENDLY_WORDS = [
 function randomInt(max: number) {
   const values = new Uint32Array(1);
   crypto.getRandomValues(values);
-  return values[0] % max;
+  return (values[0] ?? 0) % max;
 }
 
 function loginBase(firstName: string, lastName: string) {
