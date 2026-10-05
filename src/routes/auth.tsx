@@ -38,7 +38,8 @@ function AuthPage() {
   const signIn = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const signInEmail = email.includes("@") ? email : `${email.toLowerCase()}@pupil.blakemis.local`;
+    const { error } = await supabase.auth.signInWithPassword({ email: signInEmail, password });
     setBusy(false);
     if (error) {
       toast.error(error.message);
@@ -74,7 +75,7 @@ function AuthPage() {
     <div className="flex min-h-screen items-center justify-center bg-background px-4 py-12">
       <div className="w-full max-w-md">
         <Link to="/" className="mb-6 flex items-center justify-center gap-2">
-          <img src={logo} alt="BlakeMIS logo" className="size-9 rounded-md bg-sidebar object-contain" />
+          <img src={logo} alt="BlakeMIS logo" className="size-9 object-contain" />
           <span className="text-lg font-semibold tracking-tight">BlakeMIS</span>
         </Link>
 
@@ -88,8 +89,8 @@ function AuthPage() {
             <TabsContent value="signin">
               <form className="space-y-4 pt-4" onSubmit={signIn}>
                 <div className="space-y-2">
-                  <Label htmlFor="email">School email</Label>
-                  <Input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+                  <Label htmlFor="email">Email or pupil login</Label>
+                  <Input id="email" autoCapitalize="none" required value={email} onChange={(e) => setEmail(e.target.value)} />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="password">Password</Label>

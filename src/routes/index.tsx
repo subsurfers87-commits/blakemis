@@ -37,7 +37,7 @@ function Landing() {
       <header className="border-b border-border bg-card">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
           <div className="flex items-center gap-2">
-            <img src={logo} alt="BlakeMIS logo" className="size-9 rounded-md bg-sidebar object-contain" />
+            <img src={logo} alt="BlakeMIS logo" className="size-9 object-contain" />
             <span className="text-lg font-semibold tracking-tight">BlakeMIS</span>
           </div>
           <Button asChild>

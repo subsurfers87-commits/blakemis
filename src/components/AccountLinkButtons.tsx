@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { KeyRound, Users } from "lucide-react";
+import { Check, Copy, KeyRound, Sparkles, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -16,6 +16,7 @@ import {
 import {
   createParentLogin,
   createPupilLogin,
+  generatePupilLogin,
   removePupilLogin,
   unlinkParent,
 } from "@/lib/pupilAccounts.functions";
@@ -30,11 +31,14 @@ export function PupilLoginButton({
   onDone: () => void;
 }) {
   const create = useServerFn(createPupilLogin);
+  const generate = useServerFn(generatePupilLogin);
   const remove = useServerFn(removePupilLogin);
   const [open, setOpen] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
+  const [generated, setGenerated] = useState<{ username: string; password: string } | null>(null);
+  const [copied, setCopied] = useState(false);
 
   if (linked)
     return (
@@ -68,9 +72,47 @@ export function PupilLoginButton({
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Create pupil login</DialogTitle>
-            <DialogDescription>The pupil signs in with this email and password.</DialogDescription>
+            <DialogDescription>Generate simple details automatically, or enter a school email and password.</DialogDescription>
           </DialogHeader>
-          <div className="space-y-3">
+          {generated ? (
+            <div className="space-y-3 rounded-md border border-success/40 bg-success/10 p-4">
+              <p className="flex items-center gap-2 text-sm font-medium text-success"><Check className="size-4" /> Login created</p>
+              <div className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+                <span className="text-muted-foreground">Username</span><span className="font-mono font-semibold">{generated.username}</span>
+                <span className="text-muted-foreground">Password</span><span className="font-mono font-semibold">{generated.password}</span>
+              </div>
+              <Button
+                variant="outline"
+                className="w-full"
+                onClick={async () => {
+                  await navigator.clipboard.writeText(`BlakeMIS login\nUsername: ${generated.username}\nPassword: ${generated.password}`);
+                  setCopied(true);
+                }}
+              >
+                <Copy className="size-4" /> {copied ? "Copied" : "Copy login details"}
+              </Button>
+              <p className="text-xs text-muted-foreground">Copy these details now. The password cannot be shown again.</p>
+            </div>
+          ) : <div className="space-y-3">
+            <Button
+              className="w-full"
+              disabled={busy}
+              onClick={async () => {
+                setBusy(true);
+                try {
+                  setGenerated(await generate({ data: { studentId } }));
+                  toast.success("Pupil login generated");
+                  onDone();
+                } catch (e) {
+                  toast.error((e as Error).message);
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            >
+              <Sparkles className="size-4" /> Generate login automatically
+            </Button>
+            <div className="flex items-center gap-3 text-xs text-muted-foreground"><span className="h-px flex-1 bg-border" />or enter details<span className="h-px flex-1 bg-border" /></div>
             <div className="space-y-1">
               <Label className="text-xs">Email</Label>
               <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -79,9 +121,9 @@ export function PupilLoginButton({
               <Label className="text-xs">Password (min 8 characters)</Label>
               <Input value={password} onChange={(e) => setPassword(e.target.value)} />
             </div>
-          </div>
+          </div>}
           <DialogFooter>
-            <Button
+            {!generated && <Button
               disabled={busy || !email || password.length < 8}
               onClick={async () => {
                 setBusy(true);
@@ -98,7 +140,8 @@ export function PupilLoginButton({
               }}
             >
               Create login
-            </Button>
+            </Button>}
+            {generated && <Button onClick={() => setOpen(false)}>Done</Button>}
           </DialogFooter>
         </DialogContent>
       </Dialog>
