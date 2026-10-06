@@ -46,6 +46,7 @@ import {
 } from "@/lib/mis";
 import { useAuth } from "@/lib/useAuth";
 import { MobileRegister } from "@/components/MobileRegister";
+import { esc, printDocument } from "@/lib/printDoc";
 
 export const Route = createFileRoute("/_authenticated/register")({
   head: () => ({
@@ -170,6 +171,22 @@ function RegisterPage() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  const printBlank = () => {
+    const list = roster.data ?? [];
+    if (!currentClass) return toast.error("Choose a class first");
+    const title = `Register — ${currentClass.class_code} (${currentClass.subject})`;
+    const rows = list
+      .map((s, i) => `<tr><td style="width:24px">${i + 1}</td><td>${esc(fullName(s))}</td>${PERIODS.map(() => '<td class="box"></td>').join("")}</tr>`)
+      .join("");
+    printDocument(
+      title,
+      `<h1>${esc(title)}</h1><p class="meta">Date: ${esc(new Date(date).toLocaleDateString("en-GB"))} · Room: ${esc(currentClass.room_num ?? "—")} · Teacher: ${esc(teacherName || "")} · ${list.length} pupils</p>
+      <table><thead><tr><th style="width:24px">#</th><th style="width:30%">Pupil</th>${PERIODS.map((p) => `<th>${esc(p.label)}</th>`).join("")}</tr></thead><tbody>${rows || '<tr><td colspan="8">No pupils enrolled</td></tr>'}</tbody></table>
+      <p class="small">Codes: ${MARK_CODES.map((m) => `${esc(m.code)} = ${esc(m.label)}`).join(" · ")}</p>
+      <p style="margin-top:24px">Teacher signature: ______________________ &nbsp; Date: ____________</p>`,
+    );
+  };
+
   const markAllPresent = () => {
     const next = { ...marks };
     for (const s of roster.data ?? []) next[key(s.id, activePeriod)] = { code: "/", late: 0 };
@@ -281,7 +298,7 @@ function RegisterPage() {
               >
                 Clear all marks
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => window.print()}>Print blank register</DropdownMenuItem>
+              <DropdownMenuItem onClick={printBlank}>Print blank register</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
 
@@ -343,7 +360,7 @@ function RegisterPage() {
             <Button size="sm" variant="outline" onClick={markAllPresent}>
               <ClipboardCheck className="size-4" /> Take register
             </Button>
-            <Button size="sm" variant="outline" onClick={() => window.print()}>
+            <Button size="sm" variant="outline" onClick={printBlank}>
               <Printer className="size-4" /> Print blank register
             </Button>
             <Button size="sm" variant="outline" asChild>

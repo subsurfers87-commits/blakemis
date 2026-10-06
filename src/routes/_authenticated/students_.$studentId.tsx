@@ -159,7 +159,7 @@ function StudentPage() {
         <div className="grid gap-3 sm:grid-cols-3">
           <div className="rounded-lg border border-border bg-card p-4 shadow-card">
             <p className="text-xs text-muted-foreground">Positive points</p>
-            <p className="text-3xl font-semibold text-primary">{positivePoints}</p>
+            <p className="text-3xl font-semibold text-success">{positivePoints}</p>
             <p className="text-xs text-muted-foreground">{negativePoints} negative</p>
           </div>
           <div className="rounded-lg border border-border bg-card p-4 shadow-card">
@@ -190,7 +190,7 @@ function StudentPage() {
                       <span className="font-medium">{e.category ?? "Positive"}</span>
                       {e.notes && <span className="text-muted-foreground"> — {e.notes}</span>}
                     </span>
-                    <span className="whitespace-nowrap text-muted-foreground">
+                    <span className="whitespace-nowrap font-medium text-success">
                       +{e.points} · {new Date(e.created_at).toLocaleDateString()}
                     </span>
                   </li>

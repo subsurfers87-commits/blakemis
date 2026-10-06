@@ -239,7 +239,7 @@ function BehaviourPage() {
                     </td>
                     <td>{e.students?.house ?? "—"}</td>
                     <td>
-                      <Badge variant={e.type === "Positive" ? "default" : "destructive"}>{e.type}</Badge>
+                      <Badge variant={e.type === "Positive" ? "default" : "destructive"} className={e.type === "Positive" ? "bg-success text-success-foreground hover:bg-success/90" : ""}>{e.type}</Badge>
                     </td>
                     <td>{e.points}</td>
                     <td>{e.category ?? "—"}</td>

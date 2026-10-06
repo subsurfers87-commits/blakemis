@@ -124,15 +124,29 @@ function SeatingPage() {
     },
   });
 
+  // Map saved seats onto desks only when the saved data or template changes,
+  // so moving a desk keeps its pupil instead of wiping the plan.
   useEffect(() => {
-    if (!assignments.data) return;
+    if (!assignments.data || !layout) return;
+    const desks = (layout.furniture_objects ?? []).filter((f) => SEAT_KINDS.includes(f.kind));
     const next: Record<string, string> = {};
     for (const a of assignments.data) {
-      const desk = furniture.find((f) => f.x === a.desk_x && f.y === a.desk_y && SEAT_KINDS.includes(f.kind));
+      const desk = desks.find((f) => f.x === a.desk_x && f.y === a.desk_y);
       if (desk) next[desk.id] = a.student_id;
     }
     setSeats(next);
-  }, [assignments.data, furniture]);
+  }, [assignments.data, layout]);
+
+  const seatStudent = (deskId: string, studentId: string) =>
+    setSeats((s) => {
+      const next = { ...s };
+      const fromDesk = Object.entries(next).find(([, v]) => v === studentId)?.[0];
+      const occupant = next[deskId];
+      if (fromDesk) delete next[fromDesk];
+      next[deskId] = studentId;
+      if (fromDesk && occupant && occupant !== studentId) next[fromDesk] = occupant; // swap seats
+      return next;
+    });
 
   const createLayout = useMutation({
     mutationFn: async () => {
@@ -292,17 +306,14 @@ function SeatingPage() {
     }
     const studentId = e.dataTransfer.getData("student");
     if (studentId) {
-      const desk = seatDesks.find((d) => d.x === x && d.y === y);
+      const desk = seatDesks.find(
+        (d) => x >= d.x && x < d.x + d.w && y >= d.y && y < d.y + d.h,
+      );
       if (!desk) {
-        toast.error("Drop students onto a desk");
+        toast.error("Drop pupils onto a desk");
         return;
       }
-      setSeats((s) => {
-        const next = { ...s };
-        for (const [k, v] of Object.entries(next)) if (v === studentId) delete next[k];
-        next[desk.id] = studentId;
-        return next;
-      });
+      seatStudent(desk.id, studentId);
     }
   };
 
@@ -456,7 +467,19 @@ function SeatingPage() {
                       <div
                         key={item.id}
                         draggable={!registerMode}
-                        onDragStart={(e) => e.dataTransfer.setData("furniture", item.id)}
+                        onDragStart={(e) => {
+                          // Dragging a seated desk moves the pupil to another desk; Alt-drag or empty desks move furniture
+                          if (student && isSeat && !e.altKey) e.dataTransfer.setData("student", student.id);
+                          else e.dataTransfer.setData("furniture", item.id);
+                        }}
+                        onDragOver={(e) => e.preventDefault()}
+                        onDrop={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          const sid = e.dataTransfer.getData("student");
+                          if (sid && isSeat) seatStudent(item.id, sid);
+                          else if (sid) toast.error("Drop pupils onto a desk");
+                        }}
                         onClick={() => {
                           if (registerMode && student) cycleMark(student.id);
                           else setSelectedItem(item.id);
@@ -550,6 +573,21 @@ function SeatingPage() {
                     >
                       <Trash2 className="size-4 text-destructive" /> Remove
                     </Button>
+                    {seats[selectedItem] && (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() =>
+                          setSeats((s) => {
+                            const next = { ...s };
+                            delete next[selectedItem];
+                            return next;
+                          })
+                        }
+                      >
+                        <User className="size-4" /> Unseat pupil
+                      </Button>
+                    )}
                   </>
                 )}
                 {registerMode && (
@@ -561,10 +599,19 @@ function SeatingPage() {
             </div>
 
             <aside className="space-y-3">
-              <div className="rounded-lg border border-border bg-card p-3 shadow-card">
+              <div
+                className="rounded-lg border border-border bg-card p-3 shadow-card"
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  const sid = e.dataTransfer.getData("student");
+                  if (!sid) return;
+                  setSeats((s) => Object.fromEntries(Object.entries(s).filter(([, v]) => v !== sid)));
+                }}
+              >
                 <h2 className="text-sm font-semibold">Unassigned students</h2>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Drag a name onto a desk to seat them.
+                  Drag a name onto a desk to seat them. Drag a seated pupil to another desk to swap seats, or back here to unseat. Hold Alt while dragging to move the desk itself.
                 </p>
                 <div className="mt-3 space-y-1">
                   {unassigned.length === 0 && (
