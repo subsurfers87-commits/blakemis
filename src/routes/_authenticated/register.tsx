@@ -173,7 +173,10 @@ function RegisterPage() {
 
   const printBlank = () => {
     const list = roster.data ?? [];
-    if (!currentClass) return toast.error("Choose a class first");
+    if (!currentClass) {
+      toast.error("Choose a class first");
+      return;
+    }
     const title = `Register — ${currentClass.class_code} (${currentClass.subject})`;
     const rows = list
       .map((s, i) => `<tr><td style="width:24px">${i + 1}</td><td>${esc(fullName(s))}</td>${PERIODS.map(() => '<td class="box"></td>').join("")}</tr>`)
