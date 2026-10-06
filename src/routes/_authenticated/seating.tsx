@@ -124,15 +124,26 @@ function SeatingPage() {
     },
   });
 
+  // Map saved seats onto desks only when the saved data or template changes,
+  // so moving a desk keeps its pupil instead of wiping the plan.
   useEffect(() => {
-    if (!assignments.data) return;
+    if (!assignments.data || !layout) return;
+    const desks = (layout.furniture_objects ?? []).filter((f) => SEAT_KINDS.includes(f.kind));
     const next: Record<string, string> = {};
     for (const a of assignments.data) {
-      const desk = furniture.find((f) => f.x === a.desk_x && f.y === a.desk_y && SEAT_KINDS.includes(f.kind));
+      const desk = desks.find((f) => f.x === a.desk_x && f.y === a.desk_y);
       if (desk) next[desk.id] = a.student_id;
     }
     setSeats(next);
-  }, [assignments.data, furniture]);
+  }, [assignments.data, layout]);
+
+  const seatStudent = (deskId: string, studentId: string) =>
+    setSeats((s) => {
+      const next = { ...s };
+      for (const [k, v] of Object.entries(next)) if (v === studentId) delete next[k];
+      next[deskId] = studentId;
+      return next;
+    });
 
   const createLayout = useMutation({
     mutationFn: async () => {
