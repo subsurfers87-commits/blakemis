@@ -140,8 +140,11 @@ function SeatingPage() {
   const seatStudent = (deskId: string, studentId: string) =>
     setSeats((s) => {
       const next = { ...s };
-      for (const [k, v] of Object.entries(next)) if (v === studentId) delete next[k];
+      const fromDesk = Object.entries(next).find(([, v]) => v === studentId)?.[0];
+      const occupant = next[deskId];
+      if (fromDesk) delete next[fromDesk];
       next[deskId] = studentId;
+      if (fromDesk && occupant && occupant !== studentId) next[fromDesk] = occupant; // swap seats
       return next;
     });
 
