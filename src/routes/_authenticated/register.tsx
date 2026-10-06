@@ -46,6 +46,7 @@ import {
 } from "@/lib/mis";
 import { useAuth } from "@/lib/useAuth";
 import { MobileRegister } from "@/components/MobileRegister";
+import { esc, printDocument } from "@/lib/printDoc";
 
 export const Route = createFileRoute("/_authenticated/register")({
   head: () => ({
@@ -281,7 +282,7 @@ function RegisterPage() {
               >
                 Clear all marks
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => window.print()}>Print blank register</DropdownMenuItem>
+              <DropdownMenuItem onClick={printBlank}>Print blank register</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
 
@@ -343,7 +344,7 @@ function RegisterPage() {
             <Button size="sm" variant="outline" onClick={markAllPresent}>
               <ClipboardCheck className="size-4" /> Take register
             </Button>
-            <Button size="sm" variant="outline" onClick={() => window.print()}>
+            <Button size="sm" variant="outline" onClick={printBlank}>
               <Printer className="size-4" /> Print blank register
             </Button>
             <Button size="sm" variant="outline" asChild>
