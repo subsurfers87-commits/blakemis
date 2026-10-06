@@ -570,6 +570,21 @@ function SeatingPage() {
                     >
                       <Trash2 className="size-4 text-destructive" /> Remove
                     </Button>
+                    {seats[selectedItem] && (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() =>
+                          setSeats((s) => {
+                            const next = { ...s };
+                            delete next[selectedItem];
+                            return next;
+                          })
+                        }
+                      >
+                        <User className="size-4" /> Unseat pupil
+                      </Button>
+                    )}
                   </>
                 )}
                 {registerMode && (
@@ -581,10 +596,19 @@ function SeatingPage() {
             </div>
 
             <aside className="space-y-3">
-              <div className="rounded-lg border border-border bg-card p-3 shadow-card">
+              <div
+                className="rounded-lg border border-border bg-card p-3 shadow-card"
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  const sid = e.dataTransfer.getData("student");
+                  if (!sid) return;
+                  setSeats((s) => Object.fromEntries(Object.entries(s).filter(([, v]) => v !== sid)));
+                }}
+              >
                 <h2 className="text-sm font-semibold">Unassigned students</h2>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Drag a name onto a desk to seat them.
+                  Drag a name onto a desk to seat them. Drag a seated pupil to another desk to swap seats, or back here to unseat. Hold Alt while dragging to move the desk itself.
                 </p>
                 <div className="mt-3 space-y-1">
                   {unassigned.length === 0 && (
