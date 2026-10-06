@@ -303,17 +303,14 @@ function SeatingPage() {
     }
     const studentId = e.dataTransfer.getData("student");
     if (studentId) {
-      const desk = seatDesks.find((d) => d.x === x && d.y === y);
+      const desk = seatDesks.find(
+        (d) => x >= d.x && x < d.x + d.w && y >= d.y && y < d.y + d.h,
+      );
       if (!desk) {
-        toast.error("Drop students onto a desk");
+        toast.error("Drop pupils onto a desk");
         return;
       }
-      setSeats((s) => {
-        const next = { ...s };
-        for (const [k, v] of Object.entries(next)) if (v === studentId) delete next[k];
-        next[desk.id] = studentId;
-        return next;
-      });
+      seatStudent(desk.id, studentId);
     }
   };
 
@@ -467,7 +464,19 @@ function SeatingPage() {
                       <div
                         key={item.id}
                         draggable={!registerMode}
-                        onDragStart={(e) => e.dataTransfer.setData("furniture", item.id)}
+                        onDragStart={(e) => {
+                          // Dragging a seated desk moves the pupil to another desk; Alt-drag or empty desks move furniture
+                          if (student && isSeat && !e.altKey) e.dataTransfer.setData("student", student.id);
+                          else e.dataTransfer.setData("furniture", item.id);
+                        }}
+                        onDragOver={(e) => e.preventDefault()}
+                        onDrop={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          const sid = e.dataTransfer.getData("student");
+                          if (sid && isSeat) seatStudent(item.id, sid);
+                          else if (sid) toast.error("Drop pupils onto a desk");
+                        }}
                         onClick={() => {
                           if (registerMode && student) cycleMark(student.id);
                           else setSelectedItem(item.id);
