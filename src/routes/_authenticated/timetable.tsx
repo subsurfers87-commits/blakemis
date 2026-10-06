@@ -22,6 +22,7 @@ import { PERIODS, classesQuery } from "@/lib/mis";
 import { DAYS, roomConflicts, type TimetableSlot } from "@/lib/timetableBuild";
 import { TimetableCsvImport } from "@/components/TimetableCsvImport";
 import { TimetableAutoBuild } from "@/components/TimetableAutoBuild";
+import { esc, printDocument } from "@/lib/printDoc";
 
 export const Route = createFileRoute("/_authenticated/timetable")({
   head: () => ({
@@ -192,7 +193,28 @@ function TimetablePage() {
         subtitle="Weekly lesson grid — import a file or auto-build in one go"
         actions={
           <>
-            <Button variant="outline" onClick={() => window.print()}>
+            <Button
+              variant="outline"
+              onClick={() => {
+                const title = focus === "all" ? "Whole school timetable" : `${findClass(focus)?.class_code ?? "Class"} timetable`;
+                const rows = PERIODS.map((p) => {
+                  const cells = DAYS.map((_, i) =>
+                    weekSlots
+                      .filter((s) => s.day_of_week === i + 1 && s.period_num === p.num)
+                      .map((s) => {
+                        const c = findClass(s.class_id);
+                        return `<div><b>${esc(c?.class_code ?? "—")}</b> ${esc(c?.subject ?? "")}${s.room ? ` · ${esc(s.room)}` : ""}</div>`;
+                      })
+                      .join(""),
+                  );
+                  return `<tr><th>${esc(p.label)}</th>${cells.map((c) => `<td>${c}</td>`).join("")}</tr>`;
+                }).join("");
+                printDocument(
+                  title,
+                  `<h1>${esc(title)}</h1><p class="meta">BlakeMIS · printed ${new Date().toLocaleDateString("en-GB")}</p><table><thead><tr><th style="width:70px">Period</th>${DAYS.map((d) => `<th>${esc(d)}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table>`,
+                );
+              }}
+            >
               <Printer className="size-4" /> Print
             </Button>
             <Select
