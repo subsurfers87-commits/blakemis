@@ -2,15 +2,10 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
-const FRIENDLY_WORDS = [
-  "badger",
-  "birch",
-  "comet",
-  "falcon",
-  "maple",
-  "otter",
-  "robin",
-  "silver",
+const WORDS = [
+  "octopus", "badger", "falcon", "otter", "robin", "maple", "comet", "tiger", "panda", "dolphin",
+  "rocket", "planet", "dragon", "penguin", "zebra", "koala", "lemon", "mango", "cactus", "puffin",
+  "walrus", "turtle", "rabbit", "giraffe", "parrot", "meteor", "galaxy", "acorn", "pebble", "willow",
 ] as const;
 
 function randomInt(max: number) {
@@ -23,52 +18,78 @@ function loginBase(firstName: string, lastName: string) {
   return `${firstName}${lastName.slice(0, 1)}`.toLowerCase().replace(/[^a-z0-9]/g, "") || "pupil";
 }
 
+function simplePassword() {
+  return `${WORDS[randomInt(WORDS.length)]}${randomInt(90) + 10}`;
+}
+
+type Admin = (typeof import("@/integrations/supabase/client.server"))["supabaseAdmin"];
+type PupilRow = { id: string; first_name: string; last_name: string; user_id: string | null };
+
+/** Creates a login like "elijahd" / "octopus27"; adds 2, 3… when the username is taken. */
+async function makePupilLogin(admin: Admin, student: PupilRow) {
+  const base = loginBase(student.first_name, student.last_name);
+  const password = simplePassword();
+  for (let n = 1; n < 50; n++) {
+    const username = n === 1 ? base : `${base}${n}`;
+    const { data: created, error } = await admin.auth.admin.createUser({
+      email: `${username}@pupil.blakemis.local`,
+      password,
+      email_confirm: true,
+      user_metadata: { full_name: `${student.first_name} ${student.last_name}`, pupil_username: username },
+    });
+    if (error) {
+      const m = error.message.toLowerCase();
+      if (m.includes("already") || m.includes("exists")) continue;
+      throw new Error(error.message);
+    }
+    if (!created.user) throw new Error("Could not create login");
+    await admin.from("user_roles").delete().eq("user_id", created.user.id);
+    const { error: roleError } = await admin.from("user_roles").insert({ user_id: created.user.id, role: "student" });
+    const { error: linkError } = await admin.from("students").update({ user_id: created.user.id }).eq("id", student.id);
+    if (roleError || linkError) {
+      await admin.auth.admin.deleteUser(created.user.id);
+      throw new Error(roleError?.message ?? linkError?.message ?? "Could not link login");
+    }
+    return { username, password };
+  }
+  throw new Error("Could not find a free username");
+}
+
 export const generatePupilLogin = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => z.object({ studentId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { data: staff } = await context.supabase.rpc("is_staff", { _user_id: context.userId });
     if (!staff) throw new Error("Only staff can create pupil logins");
-
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: student, error: studentError } = await supabaseAdmin
-      .from("students")
-      .select("id, first_name, last_name, user_id")
-      .eq("id", data.studentId)
-      .maybeSingle();
-    if (studentError || !student) throw new Error("Pupil not found");
+    const { data: student } = await supabaseAdmin
+      .from("students").select("id, first_name, last_name, user_id").eq("id", data.studentId).maybeSingle();
+    if (!student) throw new Error("Pupil not found");
     if (student.user_id) throw new Error("This pupil already has a login");
+    return makePupilLogin(supabaseAdmin, student);
+  });
 
-    const password = `${FRIENDLY_WORDS[randomInt(FRIENDLY_WORDS.length)]}-${randomInt(90) + 10}-${FRIENDLY_WORDS[randomInt(FRIENDLY_WORDS.length)]}`;
-    for (let attempt = 0; attempt < 8; attempt++) {
-      const username = `${loginBase(student.first_name, student.last_name)}${FRIENDLY_WORDS[randomInt(FRIENDLY_WORDS.length)]}${randomInt(90) + 10}`;
-      const email = `${username}@pupil.blakemis.local`;
-      const { data: created, error } = await supabaseAdmin.auth.admin.createUser({
-        email,
-        password,
-        email_confirm: true,
-        user_metadata: { full_name: `${student.first_name} ${student.last_name}`, pupil_username: username },
-      });
-      if (error) {
-        if (error.message.toLowerCase().includes("already")) continue;
-        throw new Error(error.message);
+/** Bulk: creates logins for up to 20 pupils per call (client sends batches). */
+export const generatePupilLoginsBatch = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ studentIds: z.array(z.string().uuid()).min(1).max(20) }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { data: staff } = await context.supabase.rpc("is_staff", { _user_id: context.userId });
+    if (!staff) throw new Error("Only staff can create pupil logins");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: students } = await supabaseAdmin
+      .from("students").select("id, first_name, last_name, user_id").in("id", data.studentIds);
+    const results: { studentId: string; name: string; username: string; password: string; error?: string }[] = [];
+    for (const s of students ?? []) {
+      if (s.user_id) continue;
+      try {
+        const r = await makePupilLogin(supabaseAdmin, s);
+        results.push({ studentId: s.id, name: `${s.first_name} ${s.last_name}`, ...r });
+      } catch (e) {
+        results.push({ studentId: s.id, name: `${s.first_name} ${s.last_name}`, username: "", password: "", error: (e as Error).message });
       }
-      if (!created.user) throw new Error("Could not create login");
-      await supabaseAdmin.from("user_roles").delete().eq("user_id", created.user.id);
-      const { error: roleError } = await supabaseAdmin
-        .from("user_roles")
-        .insert({ user_id: created.user.id, role: "student" });
-      const { error: linkError } = await supabaseAdmin
-        .from("students")
-        .update({ user_id: created.user.id })
-        .eq("id", student.id);
-      if (roleError || linkError) {
-        await supabaseAdmin.auth.admin.deleteUser(created.user.id);
-        throw new Error(roleError?.message ?? linkError?.message ?? "Could not link login");
-      }
-      return { username, password };
     }
-    throw new Error("Could not generate a unique pupil login. Please try again.");
+    return results;
   });
 
 export const createPupilLogin = createServerFn({ method: "POST" })
@@ -178,5 +199,54 @@ export const unlinkParent = createServerFn({ method: "POST" })
     if (!staff) throw new Error("Only staff can unlink parents");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     await supabaseAdmin.from("students").update({ parent_user_id: null }).eq("id", data.studentId);
+    return { ok: true };
+  });
+
+async function requireAdmin(context: { supabase: any; userId: string }) {
+  const { data: isAdmin } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
+  if (!isAdmin) throw new Error("Only an Admin can do this");
+}
+
+export const createStaffAccount = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) =>
+    z.object({
+      fullName: z.string().trim().min(1).max(120),
+      email: z.string().trim().toLowerCase().email().max(255),
+      password: z.string().min(6).max(72),
+      role: z.enum(["teacher", "admin"]),
+      department: z.string().trim().max(120).optional(),
+    }).parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    await requireAdmin(context);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: created, error } = await supabaseAdmin.auth.admin.createUser({
+      email: data.email,
+      password: data.password,
+      email_confirm: true,
+      user_metadata: { full_name: data.fullName },
+    });
+    if (error || !created.user) throw new Error(error?.message ?? "Could not create account");
+    const uid = created.user.id;
+    await supabaseAdmin.from("user_roles").delete().eq("user_id", uid);
+    await supabaseAdmin.from("user_roles").insert({ user_id: uid, role: data.role });
+    if (data.department) await supabaseAdmin.from("profiles").update({ department: data.department }).eq("id", uid);
+    return { ok: true };
+  });
+
+export const deleteAccount = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ userId: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    await requireAdmin(context);
+    if (data.userId === context.userId) throw new Error("You can't delete your own account");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    await supabaseAdmin.from("students").update({ user_id: null }).eq("user_id", data.userId);
+    await supabaseAdmin.from("students").update({ parent_user_id: null }).eq("parent_user_id", data.userId);
+    await supabaseAdmin.from("user_roles").delete().eq("user_id", data.userId);
+    await supabaseAdmin.from("profiles").delete().eq("id", data.userId);
+    const { error } = await supabaseAdmin.auth.admin.deleteUser(data.userId);
+    if (error) throw new Error(error.message);
     return { ok: true };
   });
