@@ -231,3 +231,31 @@ export const deleteAccount = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     return { ok: true };
   });
+
+/** Gives pupils who already have a login a fresh "octopus27"-style password so their details can be downloaded. */
+export const resetPupilPasswordsBatch = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ studentIds: z.array(z.string().uuid()).min(1).max(10) }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { data: staff } = await context.supabase.rpc("is_staff", { _user_id: context.userId });
+    if (!staff) throw new Error("Only staff can reset pupil logins");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: students } = await supabaseAdmin
+      .from("students").select("id, first_name, last_name, user_id").in("id", data.studentIds);
+    const results: { studentId: string; name: string; username: string; password: string; error?: string }[] = [];
+    for (const s of students ?? []) {
+      const name = `${s.first_name} ${s.last_name}`;
+      if (!s.user_id) continue;
+      try {
+        const password = simplePassword();
+        const { data: u, error } = await supabaseAdmin.auth.admin.updateUserById(s.user_id, { password });
+        if (error || !u.user) throw new Error(error?.message ?? "Could not reset");
+        const username =
+          (u.user.user_metadata?.pupil_username as string | undefined) ?? (u.user.email ?? "").split("@")[0];
+        results.push({ studentId: s.id, name, username, password });
+      } catch (e) {
+        results.push({ studentId: s.id, name, username: "", password: "", error: (e as Error).message });
+      }
+    }
+    return results;
+  });

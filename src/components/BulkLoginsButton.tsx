@@ -12,8 +12,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { generatePupilLoginsBatch } from "@/lib/pupilAccounts.functions";
-import type { Student } from "@/lib/mis";
+import { generatePupilLoginsBatch, resetPupilPasswordsBatch } from "@/lib/pupilAccounts.functions";
+import { useQuery } from "@tanstack/react-query";
+import { classesQuery, classRosterQuery, type Student } from "@/lib/mis";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
 
 type Result = { studentId: string; name: string; username: string; password: string; error?: string };
 
@@ -25,13 +29,23 @@ function csvCell(v: string) {
 
 export function BulkLoginsButton({ students, onDone }: { students: Student[]; onDone: () => void }) {
   const generate = useServerFn(generatePupilLoginsBatch);
+  const reset = useServerFn(resetPupilPasswordsBatch);
+  const [scope, setScope] = useState("all");
+  const [resetExisting, setResetExisting] = useState(false);
+  const classes = useQuery({ ...classesQuery, enabled: open });
+  const roster = useQuery(classRosterQuery(scope === "all" ? null : scope));
+  const scoped = scope === "all" ? students : (roster.data ?? []);
+  const scopeLabel =
+    scope === "all" ? "school" : (classes.data?.find((c) => c.id === scope)?.class_code ?? "class");
   const [open, setOpen] = useState(false);
   const [running, setRunning] = useState(false);
   const [done, setDone] = useState(0);
   const [results, setResults] = useState<Result[]>([]);
 
-  const without = students.filter((s) => !s.user_id);
-  const byId = new Map(students.map((s) => [s.id, s]));
+  const without = scoped.filter((s) => !s.user_id);
+  const withLogin = scoped.filter((s) => s.user_id);
+  const total = without.length + (resetExisting ? withLogin.length : 0);
+  const byId = new Map([...students, ...scoped].map((s) => [s.id, s]));
 
   const download = (rows: Result[]) => {
     const ok = rows.filter((r) => !r.error);
@@ -45,7 +59,7 @@ export function BulkLoginsButton({ students, onDone }: { students: Student[]; on
     const blob = new Blob([lines.join("\n")], { type: "text/csv" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `blakemis-pupil-logins-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `blakemis-pupil-logins-${scopeLabel.replace(/[^a-z0-9]+/gi, "-")}-${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(a.href);
   };
@@ -54,13 +68,21 @@ export function BulkLoginsButton({ students, onDone }: { students: Student[]; on
     setRunning(true);
     setDone(0);
     const all: Result[] = [];
+    const jobs: [string[], typeof generate][] = [];
     const ids = without.map((s) => s.id);
+    for (let i = 0; i < ids.length; i += BATCH) jobs.push([ids.slice(i, i + BATCH), generate]);
+    if (resetExisting) {
+      const rids = withLogin.map((s) => s.id);
+      for (let i = 0; i < rids.length; i += BATCH) jobs.push([rids.slice(i, i + BATCH), reset]);
+    }
+    let count = 0;
     try {
-      for (let i = 0; i < ids.length; i += BATCH) {
-        const r = await generate({ data: { studentIds: ids.slice(i, i + BATCH) } });
+      for (const [batch, fn] of jobs) {
+        const r = await fn({ data: { studentIds: batch } });
         all.push(...r);
+        count += batch.length;
         setResults([...all]);
-        setDone(Math.min(i + BATCH, ids.length));
+        setDone(count);
       }
     } catch (e) {
       toast.error(`Stopped early: ${(e as Error).message}`);
@@ -71,7 +93,7 @@ export function BulkLoginsButton({ students, onDone }: { students: Student[]; on
     const ok = all.filter((r) => !r.error).length;
     if (ok) {
       download(all);
-      toast.success(`${ok} logins created and downloaded`);
+      toast.success(`${ok} logins downloaded`);
     }
   };
 
@@ -88,12 +110,12 @@ export function BulkLoginsButton({ students, onDone }: { students: Student[]; on
           setOpen(true);
         }}
       >
-        <KeyRound className="size-4" /> Bulk logins
+        <KeyRound className="size-4" /> Download logins
       </Button>
       <Dialog open={open} onOpenChange={(o) => !running && setOpen(o)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Generate pupil logins</DialogTitle>
+            <DialogTitle>Download pupil logins</DialogTitle>
             <DialogDescription>
               Creates a login for every pupil who doesn't have one yet, e.g. username <b>elijahd</b> and password{" "}
               <b>octopus27</b>. A spreadsheet of usernames and passwords downloads when it finishes.
@@ -101,14 +123,34 @@ export function BulkLoginsButton({ students, onDone }: { students: Student[]; on
           </DialogHeader>
 
           <div className="space-y-3 text-sm">
+            <div className="space-y-1">
+              <Label>Who for</Label>
+              <Select value={scope} onValueChange={(v) => { setScope(v); setResults([]); setDone(0); }} disabled={running}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Whole school</SelectItem>
+                  {(classes.data ?? []).map((c) => (
+                    <SelectItem key={c.id} value={c.id}>{c.class_code}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
             <p>
-              <b>{without.length}</b> of {students.length} pupils need a login.
+              <b>{without.length}</b> of {scoped.length} pupils need a login · {withLogin.length} already have one.
             </p>
+            {withLogin.length > 0 && (
+              <label className="flex items-start gap-2">
+                <Checkbox checked={resetExisting} disabled={running} onCheckedChange={(v) => setResetExisting(!!v)} />
+                <span>
+                  Include pupils who already have a login — they get a <b>new password</b> (old passwords can't be looked up).
+                </span>
+              </label>
+            )}
             {(running || results.length > 0) && (
               <div className="space-y-1">
-                <Progress value={without.length ? (done / without.length) * 100 : 100} />
+                <Progress value={total ? (done / total) * 100 : 100} />
                 <p className="text-xs text-muted-foreground">
-                  {done} of {without.length} done{running ? " — keep this window open" : ""}
+                  {done} of {total} done{running ? " — keep this window open" : ""}
                 </p>
               </div>
             )}
@@ -139,8 +181,8 @@ export function BulkLoginsButton({ students, onDone }: { students: Student[]; on
               </Button>
             )}
             {results.length === 0 || running ? (
-              <Button disabled={running || without.length === 0} onClick={run}>
-                {running ? "Generating…" : `Generate ${without.length} logins`}
+              <Button disabled={running || total === 0} onClick={run}>
+                {running ? "Working…" : `Download ${total} logins`}
               </Button>
             ) : (
               <Button onClick={() => setOpen(false)}>Done</Button>
