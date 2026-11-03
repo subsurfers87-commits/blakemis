@@ -30,6 +30,7 @@ function csvCell(v: string) {
 export function BulkLoginsButton({ students, onDone }: { students: Student[]; onDone: () => void }) {
   const generate = useServerFn(generatePupilLoginsBatch);
   const reset = useServerFn(resetPupilPasswordsBatch);
+  const [open, setOpen] = useState(false);
   const [scope, setScope] = useState("all");
   const [resetExisting, setResetExisting] = useState(false);
   const classes = useQuery({ ...classesQuery, enabled: open });
@@ -37,7 +38,6 @@ export function BulkLoginsButton({ students, onDone }: { students: Student[]; on
   const scoped = scope === "all" ? students : (roster.data ?? []);
   const scopeLabel =
     scope === "all" ? "school" : (classes.data?.find((c) => c.id === scope)?.class_code ?? "class");
-  const [open, setOpen] = useState(false);
   const [running, setRunning] = useState(false);
   const [done, setDone] = useState(0);
   const [results, setResults] = useState<Result[]>([]);

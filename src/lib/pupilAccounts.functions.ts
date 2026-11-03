@@ -251,7 +251,7 @@ export const resetPupilPasswordsBatch = createServerFn({ method: "POST" })
         const { data: u, error } = await supabaseAdmin.auth.admin.updateUserById(s.user_id, { password });
         if (error || !u.user) throw new Error(error?.message ?? "Could not reset");
         const username =
-          (u.user.user_metadata?.pupil_username as string | undefined) ?? (u.user.email ?? "").split("@")[0];
+          (u.user.user_metadata?.["pupil_username"] as string | undefined) ?? (u.user.email ?? "").split("@")[0] ?? "";
         results.push({ studentId: s.id, name, username, password });
       } catch (e) {
         results.push({ studentId: s.id, name, username: "", password: "", error: (e as Error).message });
