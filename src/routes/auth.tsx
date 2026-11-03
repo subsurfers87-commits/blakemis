@@ -6,7 +6,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export const Route = createFileRoute("/auth")({
   ssr: false,
@@ -16,6 +15,8 @@ export const Route = createFileRoute("/auth")({
       { name: "description", content: "Sign in to BlakeMIS to manage registers, behaviour and homework." },
       { property: "og:title", content: "Sign in — BlakeMIS" },
       { property: "og:description", content: "Staff, student and parent access to BlakeMIS." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
     ],
   }),
@@ -27,7 +28,6 @@ function AuthPage() {
   const [busy, setBusy] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [fullName, setFullName] = useState("");
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -38,37 +38,15 @@ function AuthPage() {
   const signIn = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
-    const signInEmail = email.includes("@") ? email : `${email.toLowerCase()}@pupil.blakemis.local`;
+    const login = email.trim();
+    const signInEmail = login.includes("@") ? login : `${login.toLowerCase()}@pupil.blakemis.local`;
     const { error } = await supabase.auth.signInWithPassword({ email: signInEmail, password });
     setBusy(false);
     if (error) {
-      toast.error(error.message);
+      toast.error(error.message === "Invalid login credentials" ? "Wrong username or password" : error.message);
       return;
     }
     navigate({ to: "/dashboard" });
-  };
-
-  const signUp = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setBusy(true);
-    const { data, error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        data: { full_name: fullName },
-        emailRedirectTo: `${window.location.origin}/dashboard`,
-      },
-    });
-    setBusy(false);
-    if (error) {
-      toast.error(error.message);
-      return;
-    }
-    if (data.session) {
-      navigate({ to: "/dashboard" });
-    } else {
-      toast.success("Account created. Check your email to confirm, then sign in.");
-    }
   };
 
   return (
@@ -80,65 +58,37 @@ function AuthPage() {
         </Link>
 
         <div className="rounded-lg border border-border bg-card p-6 shadow-panel">
-          <Tabs defaultValue="signin">
-            <TabsList className="grid w-full grid-cols-2">
-              <TabsTrigger value="signin">Sign in</TabsTrigger>
-              <TabsTrigger value="signup">Create account</TabsTrigger>
-            </TabsList>
-
-            <TabsContent value="signin">
-              <form className="space-y-4 pt-4" onSubmit={signIn}>
-                <div className="space-y-2">
-                  <Label htmlFor="email">Email or pupil login</Label>
-                  <Input id="email" autoCapitalize="none" required value={email} onChange={(e) => setEmail(e.target.value)} />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="password">Password</Label>
-                  <Input
-                    id="password"
-                    type="password"
-                    required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                  />
-                </div>
-                <Button type="submit" className="w-full" disabled={busy}>
-                  {busy ? "Signing in…" : "Sign in"}
-                </Button>
-              </form>
-            </TabsContent>
-
-            <TabsContent value="signup">
-              <form className="space-y-4 pt-4" onSubmit={signUp}>
-                <div className="space-y-2">
-                  <Label htmlFor="name">Full name</Label>
-                  <Input id="name" required value={fullName} onChange={(e) => setFullName(e.target.value)} />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="email2">School email</Label>
-                  <Input id="email2" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="password2">Password</Label>
-                  <Input
-                    id="password2"
-                    type="password"
-                    required
-                    minLength={6}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                  />
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  The very first account created becomes the school Admin. Later accounts join as
-                  Teachers and can be changed by an Admin.
-                </p>
-                <Button type="submit" className="w-full" disabled={busy}>
-                  {busy ? "Creating…" : "Create account"}
-                </Button>
-              </form>
-            </TabsContent>
-          </Tabs>
+          <h1 className="text-lg font-semibold">Sign in</h1>
+          <form className="space-y-4 pt-4" onSubmit={signIn}>
+            <div className="space-y-2">
+              <Label htmlFor="email">Email or pupil username</Label>
+              <Input
+                id="email"
+                autoCapitalize="none"
+                autoCorrect="off"
+                placeholder="e.g. elijahd"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="password">Password</Label>
+              <Input
+                id="password"
+                type="password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+            </div>
+            <Button type="submit" className="w-full" disabled={busy}>
+              {busy ? "Signing in…" : "Sign in"}
+            </Button>
+          </form>
+          <p className="mt-4 text-xs text-muted-foreground">
+            Accounts are created by the school. Ask your teacher or school office if you don't have a login.
+          </p>
         </div>
       </div>
     </div>

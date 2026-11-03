@@ -386,6 +386,7 @@ function StudentsPage() {
                       <td>{s.house ?? "—"}</td>
                       <td>{s.dob ?? "—"}</td>
                       <td className="space-x-1">
+                        {s.user_id && <Badge variant="outline">Login</Badge>}
                         {s.medical_notes && <Badge variant="destructive">Medical</Badge>}
                         {!s.media_consent && <Badge variant="secondary">No media</Badge>}
                       </td>
