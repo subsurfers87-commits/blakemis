@@ -1,26 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-
-const WORDS = [
-  "octopus", "badger", "falcon", "otter", "robin", "maple", "comet", "tiger", "panda", "dolphin",
-  "rocket", "planet", "dragon", "penguin", "zebra", "koala", "lemon", "mango", "cactus", "puffin",
-  "walrus", "turtle", "rabbit", "giraffe", "parrot", "meteor", "galaxy", "acorn", "pebble", "willow",
-] as const;
-
-function randomInt(max: number) {
-  const values = new Uint32Array(1);
-  crypto.getRandomValues(values);
-  return (values[0] ?? 0) % max;
-}
-
-function loginBase(firstName: string, lastName: string) {
-  return `${firstName}${lastName.slice(0, 1)}`.toLowerCase().replace(/[^a-z0-9]/g, "") || "pupil";
-}
-
-function simplePassword() {
-  return `${WORDS[randomInt(WORDS.length)]}${randomInt(90) + 10}`;
-}
+import { loginBase, simplePassword } from "@/lib/loginFormat";
 
 type Admin = (typeof import("@/integrations/supabase/client.server"))["supabaseAdmin"];
 type PupilRow = { id: string; first_name: string; last_name: string; user_id: string | null };
