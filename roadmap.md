@@ -2,7 +2,11 @@
 
 - [x] Make present marks green across register views.
 - [x] Remove the dark logo backing.
-- [ ] Add previous/next pupil navigation.
+- [x] Add previous/next pupil navigation.
 - [x] Add automatic pupil login generation.
 - [x] Make school and pupil timetables printable.
-- [ ] Validate build and affected screens.
+- [x] Bulk pupil logins for the whole school with spreadsheet download.
+- [x] Passwords: animal/object + two digits; password-strength protection off.
+- [x] Remove public "Create account" sign-up.
+- [x] Accounts page split into staff / pupils / parents; admins create staff and delete accounts.
+- [ ] Validate signed-in flows (needs a signed-in preview session).
