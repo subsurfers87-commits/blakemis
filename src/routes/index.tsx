@@ -60,10 +60,7 @@ function Landing() {
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
           <Button asChild size="lg">
-            <Link to="/auth">Create the first admin account</Link>
-          </Button>
-          <Button asChild size="lg" variant="outline">
-            <Link to="/auth">I already have an account</Link>
+            <Link to="/auth">Sign in</Link>
           </Button>
         </div>
 
