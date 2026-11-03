@@ -118,13 +118,13 @@ export function PupilLoginButton({
               <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
             </div>
             <div className="space-y-1">
-              <Label className="text-xs">Password (min 8 characters)</Label>
+              <Label className="text-xs">Password (at least 6 characters, e.g. octopus27)</Label>
               <Input value={password} onChange={(e) => setPassword(e.target.value)} />
             </div>
           </div>}
           <DialogFooter>
             {!generated && <Button
-              disabled={busy || !email || password.length < 8}
+              disabled={busy || !email || password.length < 6}
               onClick={async () => {
                 setBusy(true);
                 try {
@@ -211,13 +211,13 @@ export function ParentLoginButton({
               <Input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
             </div>
             <div className="space-y-1">
-              <Label className="text-xs">Password (min 8 characters)</Label>
+              <Label className="text-xs">Password (at least 6 characters, e.g. octopus27)</Label>
               <Input value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
             </div>
           </div>
           <DialogFooter>
             <Button
-              disabled={busy || !form.fullName || !form.email || form.password.length < 8}
+              disabled={busy || !form.fullName || !form.email || form.password.length < 6}
               onClick={async () => {
                 setBusy(true);
                 try {

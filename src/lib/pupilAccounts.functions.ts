@@ -50,10 +50,10 @@ export const generatePupilLogin = createServerFn({ method: "POST" })
     return makePupilLogin(supabaseAdmin, student);
   });
 
-/** Bulk: creates logins for up to 20 pupils per call (client sends batches). */
+/** Bulk: creates logins for up to 10 pupils per call (client sends batches). */
 export const generatePupilLoginsBatch = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d) => z.object({ studentIds: z.array(z.string().uuid()).min(1).max(20) }).parse(d))
+  .inputValidator((d) => z.object({ studentIds: z.array(z.string().uuid()).min(1).max(10) }).parse(d))
   .handler(async ({ data, context }) => {
     const { data: staff } = await context.supabase.rpc("is_staff", { _user_id: context.userId });
     if (!staff) throw new Error("Only staff can create pupil logins");
@@ -80,7 +80,7 @@ export const createPupilLogin = createServerFn({ method: "POST" })
       .object({
         studentId: z.string().uuid(),
         email: z.string().trim().email().max(255),
-        password: z.string().min(8).max(72),
+        password: z.string().min(6).max(72),
       })
       .parse(d),
   )
@@ -136,7 +136,7 @@ export const createParentLogin = createServerFn({ method: "POST" })
         studentId: z.string().uuid(),
         email: z.string().trim().toLowerCase().email().max(255),
         fullName: z.string().trim().min(1).max(120),
-        password: z.string().min(8).max(72),
+        password: z.string().min(6).max(72),
       })
       .parse(d),
   )
