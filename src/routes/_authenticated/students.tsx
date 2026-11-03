@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { HOUSES, fullName, studentsQuery, type Student } from "@/lib/mis";
+import { BulkLoginsButton } from "@/components/BulkLoginsButton";
 
 export const Route = createFileRoute("/_authenticated/students")({
   head: () => ({
@@ -205,6 +206,12 @@ function StudentsPage() {
         subtitle={`${students.data?.length ?? 0} on roll`}
         actions={
           <>
+            {!!students.data?.length && (
+              <BulkLoginsButton
+                students={students.data}
+                onDone={() => qc.invalidateQueries({ queryKey: ["students"] })}
+              />
+            )}
             <Dialog open={importOpen} onOpenChange={setImportOpen}>
               <DialogTrigger asChild>
                 <Button variant="outline">
