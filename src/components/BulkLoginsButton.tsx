@@ -23,6 +23,7 @@ import { supabase } from "@/integrations/supabase/client";
 type Result = { studentId: string; name: string; username: string; password: string; error?: string };
 
 const BATCH = 10;
+const PARALLEL = 4;
 
 function csvCell(v: string) {
   return /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
@@ -94,13 +95,19 @@ export function BulkLoginsButton({ students, onDone }: { students: Student[]; on
     }
     let count = all.length;
     try {
-      for (const [batch, fn] of jobs) {
-        const r = await fn({ data: { studentIds: batch } });
-        all.push(...r);
-        count += batch.length;
-        setResults([...all]);
-        setDone(count);
-      }
+      // Several batches at once; each batch makes its logins in parallel on the server.
+      let next = 0;
+      const worker = async () => {
+        while (next < jobs.length) {
+          const [batch, fn] = jobs[next++]!;
+          const r = await fn({ data: { studentIds: batch } });
+          all.push(...r);
+          count += batch.length;
+          setResults([...all]);
+          setDone(count);
+        }
+      };
+      await Promise.all(Array.from({ length: Math.min(PARALLEL, jobs.length) }, worker));
     } catch (e) {
       toast.error(`Stopped early: ${(e as Error).message}`);
     } finally {
