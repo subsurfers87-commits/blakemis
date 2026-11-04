@@ -320,15 +320,14 @@ export const resetPupilPasswordsBatch = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: students } = await supabaseAdmin
       .from("students").select("id, first_name, last_name, user_id").in("id", data.studentIds);
-    const results: { studentId: string; name: string; username: string; password: string; error?: string }[] = [];
-    for (const s of students ?? []) {
-      const name = `${s.first_name} ${s.last_name}`;
-      if (!s.user_id) continue;
-      try {
-        results.push({ studentId: s.id, name, ...(await resetOne(supabaseAdmin, s)) });
-      } catch (e) {
-        results.push({ studentId: s.id, name, username: "", password: "", error: (e as Error).message });
-      }
-    }
-    return results;
+    return Promise.all(
+      (students ?? []).filter((st) => st.user_id).map(async (st): Promise<LoginResult> => {
+        const name = `${st.first_name} ${st.last_name}`;
+        try {
+          return { studentId: st.id, name, ...(await resetOne(supabaseAdmin, st)) };
+        } catch (e) {
+          return { studentId: st.id, name, username: "", password: "", error: (e as Error).message };
+        }
+      }),
+    );
   });
