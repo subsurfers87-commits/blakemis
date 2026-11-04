@@ -6,6 +6,26 @@ import { loginBase, simplePassword } from "@/lib/loginFormat";
 type Admin = (typeof import("@/integrations/supabase/client.server"))["supabaseAdmin"];
 type PupilRow = { id: string; first_name: string; last_name: string; user_id: string | null };
 
+/** Keeps a staff-viewable copy of the pupil's login so it can be looked up again later. */
+async function saveLogin(admin: Admin, studentId: string, username: string, password: string) {
+  await admin
+    .from("pupil_logins")
+    .upsert({ student_id: studentId, username, password, updated_at: new Date().toISOString() });
+}
+
+async function resetOne(admin: Admin, s: PupilRow) {
+  if (!s.user_id) throw new Error("This pupil has no login");
+  const password = simplePassword();
+  const { data: u, error } = await admin.auth.admin.updateUserById(s.user_id, { password });
+  if (error || !u.user) throw new Error(error?.message ?? "Could not reset");
+  const email = u.user.email ?? "";
+  const username = email.endsWith("@pupil.blakemis.local")
+    ? ((u.user.user_metadata?.["pupil_username"] as string | undefined) ?? email.split("@")[0] ?? "")
+    : email;
+  await saveLogin(admin, s.id, username, password);
+  return { username, password };
+}
+
 /** Creates a login like "elijahd" / "octopus27"; adds 2, 3… when the username is taken. */
 async function makePupilLogin(admin: Admin, student: PupilRow) {
   const base = loginBase(student.first_name, student.last_name);
@@ -31,6 +51,7 @@ async function makePupilLogin(admin: Admin, student: PupilRow) {
       await admin.auth.admin.deleteUser(created.user.id);
       throw new Error(roleError?.message ?? linkError?.message ?? "Could not link login");
     }
+    await saveLogin(admin, student.id, username, password);
     return { username, password };
   }
   throw new Error("Could not find a free username");
@@ -110,7 +131,21 @@ export const createPupilLogin = createServerFn({ method: "POST" })
     await supabaseAdmin.from("user_roles").delete().eq("user_id", uid);
     await supabaseAdmin.from("user_roles").insert({ user_id: uid, role: "student" });
     await supabaseAdmin.from("students").update({ user_id: uid }).eq("id", student.id);
+    await saveLogin(supabaseAdmin, student.id, data.email, data.password);
     return { ok: true };
+  });
+
+export const resetPupilPassword = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ studentId: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { data: staff } = await context.supabase.rpc("is_staff", { _user_id: context.userId });
+    if (!staff) throw new Error("Only staff can reset pupil logins");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: student } = await supabaseAdmin
+      .from("students").select("id, first_name, last_name, user_id").eq("id", data.studentId).maybeSingle();
+    if (!student) throw new Error("Pupil not found");
+    return resetOne(supabaseAdmin, student);
   });
 
 export const removePupilLogin = createServerFn({ method: "POST" })
@@ -122,6 +157,7 @@ export const removePupilLogin = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: student } = await supabaseAdmin
       .from("students").select("user_id").eq("id", data.studentId).maybeSingle();
+    await supabaseAdmin.from("pupil_logins").delete().eq("student_id", data.studentId);
     if (!student?.user_id) return { ok: true };
     await supabaseAdmin.from("students").update({ user_id: null }).eq("id", data.studentId);
     await supabaseAdmin.auth.admin.deleteUser(student.user_id);
@@ -223,6 +259,9 @@ export const deleteAccount = createServerFn({ method: "POST" })
     await requireAdmin(context);
     if (data.userId === context.userId) throw new Error("You can't delete your own account");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: linked } = await supabaseAdmin.from("students").select("id").eq("user_id", data.userId);
+    const linkedIds = (linked ?? []).map((r) => r.id);
+    if (linkedIds.length) await supabaseAdmin.from("pupil_logins").delete().in("student_id", linkedIds);
     await supabaseAdmin.from("students").update({ user_id: null }).eq("user_id", data.userId);
     await supabaseAdmin.from("students").update({ parent_user_id: null }).eq("parent_user_id", data.userId);
     await supabaseAdmin.from("user_roles").delete().eq("user_id", data.userId);
@@ -247,12 +286,7 @@ export const resetPupilPasswordsBatch = createServerFn({ method: "POST" })
       const name = `${s.first_name} ${s.last_name}`;
       if (!s.user_id) continue;
       try {
-        const password = simplePassword();
-        const { data: u, error } = await supabaseAdmin.auth.admin.updateUserById(s.user_id, { password });
-        if (error || !u.user) throw new Error(error?.message ?? "Could not reset");
-        const username =
-          (u.user.user_metadata?.["pupil_username"] as string | undefined) ?? (u.user.email ?? "").split("@")[0] ?? "";
-        results.push({ studentId: s.id, name, username, password });
+        results.push({ studentId: s.id, name, ...(await resetOne(supabaseAdmin, s)) });
       } catch (e) {
         results.push({ studentId: s.id, name, username: "", password: "", error: (e as Error).message });
       }
