@@ -4,19 +4,11 @@ import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import {
   ClipboardCheck,
-  ClipboardList,
   Flame,
   LayoutGrid,
-  Lock,
-  MessageSquare,
-  Monitor,
   Printer,
   Save,
-  Siren,
-  StickyNote,
   Undo2,
-  Utensils,
-  Video,
   X,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -84,7 +76,6 @@ function RegisterPage() {
   const [date, setDate] = useState(today());
   const [activePeriod, setActivePeriod] = useState(1);
   const [projector, setProjector] = useState(false);
-  const [newInterface, setNewInterface] = useState(true);
   const [selected, setSelected] = useState<Student | null>(null);
   const [marks, setMarks] = useState<MarkMap>({});
   const [dirty, setDirty] = useState(false);
@@ -236,15 +227,6 @@ function RegisterPage() {
     );
   }
 
-  const quickTools = [
-    { label: "Dinner", icon: Utensils },
-    { label: "Add Note", icon: StickyNote },
-    { label: "Comment", icon: MessageSquare },
-    { label: "Assessment", icon: ClipboardList },
-    { label: "Protect", icon: Lock },
-    { label: "Video", icon: Video },
-  ];
-
   return (
     <>
     <div className="md:hidden">
@@ -309,16 +291,6 @@ function RegisterPage() {
             <label className="flex items-center gap-2 text-xs">
               <Switch checked={projector} onCheckedChange={setProjector} /> Projector mode
             </label>
-            <label className="flex items-center gap-2 text-xs">
-              <Switch checked={newInterface} onCheckedChange={setNewInterface} /> New interface
-            </label>
-            <Button
-              variant="destructive"
-              size="sm"
-              onClick={() => toast.success("On-call request sent to the duty team")}
-            >
-              <Siren className="size-4" /> On-call
-            </Button>
           </div>
         </div>
 
@@ -360,8 +332,8 @@ function RegisterPage() {
             {presentCount} of {roster.data?.length ?? 0} Present
           </span>
           <div className="ml-auto flex gap-2">
-            <Button size="sm" variant="outline" onClick={markAllPresent}>
-              <ClipboardCheck className="size-4" /> Take register
+            <Button size="sm" variant="outline" onClick={markAllPresent} disabled={!roster.data?.length}>
+              <ClipboardCheck className="size-4" /> Mark all present
             </Button>
             <Button size="sm" variant="outline" onClick={printBlank}>
               <Printer className="size-4" /> Print blank register
@@ -371,29 +343,12 @@ function RegisterPage() {
                 <LayoutGrid className="size-4" /> Seating plan
               </Link>
             </Button>
-          </div>
-        </div>
-
-        {/* Quick tools ribbon */}
-        <div className="flex flex-wrap items-center gap-1 border-t border-border bg-muted px-4 py-2 lg:px-6">
-          {quickTools.map((t) => (
-            <Button
-              key={t.label}
-              size="sm"
-              variant="ghost"
-              onClick={() => toast.info(`${t.label} — open a student row to record details`)}
-            >
-              <t.icon className="size-4" /> {t.label}
+            <Button size="sm" variant="outline" asChild>
+              <Link to="/behaviour">
+                <Flame className="size-4" /> Behaviour
+              </Link>
             </Button>
-          ))}
-          <Button size="sm" variant="ghost" asChild>
-            <Link to="/behaviour">
-              <Flame className="size-4" /> Behaviour
-            </Link>
-          </Button>
-          <Button size="sm" variant="ghost" onClick={() => setProjector((p) => !p)}>
-            <Monitor className="size-4" /> Projector
-          </Button>
+          </div>
         </div>
       </div>
 
