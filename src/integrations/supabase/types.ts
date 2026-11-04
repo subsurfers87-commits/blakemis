@@ -423,6 +423,35 @@ export type Database = {
         }
         Relationships: []
       }
+      pupil_logins: {
+        Row: {
+          password: string
+          student_id: string
+          updated_at: string
+          username: string
+        }
+        Insert: {
+          password: string
+          student_id: string
+          updated_at?: string
+          username: string
+        }
+        Update: {
+          password?: string
+          student_id?: string
+          updated_at?: string
+          username?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pupil_logins_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: true
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       seating_assignments: {
         Row: {
           class_id: string
