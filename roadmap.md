@@ -9,4 +9,5 @@
 - [x] Passwords: animal/object + two digits; password-strength protection off.
 - [x] Remove public "Create account" sign-up.
 - [x] Accounts page split into staff / pupils / parents; admins create staff and delete accounts.
+- [x] Staff can view any pupil login again (saved logins, "View login", downloads reuse them).
 - [ ] Validate signed-in flows (needs a signed-in preview session).

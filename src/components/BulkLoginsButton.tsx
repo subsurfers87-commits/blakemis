@@ -18,6 +18,7 @@ import { classesQuery, classRosterQuery, type Student } from "@/lib/mis";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
+import { supabase } from "@/integrations/supabase/client";
 
 type Result = { studentId: string; name: string; username: string; password: string; error?: string };
 
@@ -42,9 +43,20 @@ export function BulkLoginsButton({ students, onDone }: { students: Student[]; on
   const [done, setDone] = useState(0);
   const [results, setResults] = useState<Result[]>([]);
 
+  const savedQ = useQuery({
+    queryKey: ["pupil-logins-all"],
+    enabled: open,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("pupil_logins").select("student_id, username, password").range(0, 9999);
+      if (error) throw error;
+      return new Map((data ?? []).map((r) => [r.student_id, r]));
+    },
+  });
+  const saved = savedQ.data ?? new Map<string, { username: string; password: string }>();
   const without = scoped.filter((s) => !s.user_id);
-  const withLogin = scoped.filter((s) => s.user_id);
-  const total = without.length + (resetExisting ? withLogin.length : 0);
+  const withSaved = scoped.filter((s) => s.user_id && saved.has(s.id));
+  const withLogin = scoped.filter((s) => s.user_id && !saved.has(s.id));
+  const total = without.length + withSaved.length + (resetExisting ? withLogin.length : 0);
   const byId = new Map([...students, ...scoped].map((s) => [s.id, s]));
 
   const download = (rows: Result[]) => {
@@ -67,7 +79,12 @@ export function BulkLoginsButton({ students, onDone }: { students: Student[]; on
   const run = async () => {
     setRunning(true);
     setDone(0);
-    const all: Result[] = [];
+    const all: Result[] = withSaved.map((s) => {
+      const l = saved.get(s.id)!;
+      return { studentId: s.id, name: `${s.first_name} ${s.last_name}`, username: l.username, password: l.password };
+    });
+    setResults([...all]);
+    setDone(all.length);
     const jobs: [string[], typeof generate][] = [];
     const ids = without.map((s) => s.id);
     for (let i = 0; i < ids.length; i += BATCH) jobs.push([ids.slice(i, i + BATCH), generate]);
@@ -75,7 +92,7 @@ export function BulkLoginsButton({ students, onDone }: { students: Student[]; on
       const rids = withLogin.map((s) => s.id);
       for (let i = 0; i < rids.length; i += BATCH) jobs.push([rids.slice(i, i + BATCH), reset]);
     }
-    let count = 0;
+    let count = all.length;
     try {
       for (const [batch, fn] of jobs) {
         const r = await fn({ data: { studentIds: batch } });
@@ -89,6 +106,7 @@ export function BulkLoginsButton({ students, onDone }: { students: Student[]; on
     } finally {
       setRunning(false);
       onDone();
+      savedQ.refetch();
     }
     const ok = all.filter((r) => !r.error).length;
     if (ok) {
@@ -117,8 +135,8 @@ export function BulkLoginsButton({ students, onDone }: { students: Student[]; on
           <DialogHeader>
             <DialogTitle>Download pupil logins</DialogTitle>
             <DialogDescription>
-              Creates a login for every pupil who doesn't have one yet, e.g. username <b>elijahd</b> and password{" "}
-              <b>octopus27</b>. A spreadsheet of usernames and passwords downloads when it finishes.
+              Downloads a spreadsheet of usernames and passwords. Pupils without a login get one made, e.g. username{" "}
+              <b>elijahd</b> and password <b>octopus27</b>. Existing logins keep their password.
             </DialogDescription>
           </DialogHeader>
 
@@ -136,13 +154,14 @@ export function BulkLoginsButton({ students, onDone }: { students: Student[]; on
               </Select>
             </div>
             <p>
-              <b>{without.length}</b> of {scoped.length} pupils need a login · {withLogin.length} already have one.
+              {scoped.length} pupils · <b>{withSaved.length}</b> have a saved login · <b>{without.length}</b> need a login
+              {withLogin.length > 0 && <> · {withLogin.length} have an older login with no saved password</>}
             </p>
             {withLogin.length > 0 && (
               <label className="flex items-start gap-2">
                 <Checkbox checked={resetExisting} disabled={running} onCheckedChange={(v) => setResetExisting(!!v)} />
                 <span>
-                  Include pupils who already have a login — they get a <b>new password</b> (old passwords can't be looked up).
+                  Include the {withLogin.length} older logins — they get a <b>new password</b>, which is then saved.
                 </span>
               </label>
             )}
@@ -156,7 +175,7 @@ export function BulkLoginsButton({ students, onDone }: { students: Student[]; on
             )}
             {!running && results.length > 0 && (
               <p>
-                <span className="font-medium text-success">{ok.length} created</span>
+                <span className="font-medium text-success">{ok.length} logins ready</span>
                 {failed.length > 0 && <span className="text-destructive"> · {failed.length} failed</span>}
               </p>
             )}
@@ -170,7 +189,7 @@ export function BulkLoginsButton({ students, onDone }: { students: Student[]; on
               </ul>
             )}
             <p className="text-xs text-muted-foreground">
-              Passwords can't be shown again after you close this window, so keep the downloaded file safe.
+              You can download these again any time, or see one pupil's login on their page with <b>View login</b>.
             </p>
           </div>
 

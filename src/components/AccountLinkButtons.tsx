@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { Check, Copy, KeyRound, Sparkles, Users } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { Check, Copy, KeyRound, RefreshCw, Sparkles, Users } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -18,6 +20,7 @@ import {
   createPupilLogin,
   generatePupilLogin,
   removePupilLogin,
+  resetPupilPassword,
   unlinkParent,
 } from "@/lib/pupilAccounts.functions";
 
@@ -40,28 +43,7 @@ export function PupilLoginButton({
   const [generated, setGenerated] = useState<{ username: string; password: string } | null>(null);
   const [copied, setCopied] = useState(false);
 
-  if (linked)
-    return (
-      <Button
-        variant="outline"
-        disabled={busy}
-        onClick={async () => {
-          if (!confirm("Remove this pupil's login?")) return;
-          setBusy(true);
-          try {
-            await remove({ data: { studentId } });
-            toast.success("Pupil login removed");
-            onDone();
-          } catch (e) {
-            toast.error((e as Error).message);
-          } finally {
-            setBusy(false);
-          }
-        }}
-      >
-        <KeyRound className="size-4" /> Remove pupil login
-      </Button>
-    );
+  if (linked) return <ViewPupilLogin studentId={studentId} onDone={onDone} remove={remove} />;
 
   return (
     <>
@@ -91,7 +73,7 @@ export function PupilLoginButton({
               >
                 <Copy className="size-4" /> {copied ? "Copied" : "Copy login details"}
               </Button>
-              <p className="text-xs text-muted-foreground">Copy these details now. The password cannot be shown again.</p>
+              <p className="text-xs text-muted-foreground">You can see these again any time with <b>View login</b>.</p>
             </div>
           ) : <div className="space-y-3">
             <Button
@@ -142,6 +124,115 @@ export function PupilLoginButton({
               Create login
             </Button>}
             {generated && <Button onClick={() => setOpen(false)}>Done</Button>}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+
+function ViewPupilLogin({
+  studentId,
+  onDone,
+  remove,
+}: {
+  studentId: string;
+  onDone: () => void;
+  remove: (a: { data: { studentId: string } }) => Promise<unknown>;
+}) {
+  const reset = useServerFn(resetPupilPassword);
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const login = useQuery({
+    queryKey: ["pupil-login", studentId],
+    enabled: open,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("pupil_logins").select("username, password").eq("student_id", studentId).maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  return (
+    <>
+      <Button variant="outline" onClick={() => { setCopied(false); setOpen(true); }}>
+        <KeyRound className="size-4" /> View login
+      </Button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Pupil login</DialogTitle>
+            <DialogDescription>Only staff can see these details.</DialogDescription>
+          </DialogHeader>
+          {login.isLoading ? (
+            <p className="text-sm text-muted-foreground">Loading…</p>
+          ) : login.data ? (
+            <div className="space-y-3 rounded-md border p-4">
+              <div className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+                <span className="text-muted-foreground">Username</span><span className="font-mono font-semibold">{login.data.username}</span>
+                <span className="text-muted-foreground">Password</span><span className="font-mono font-semibold">{login.data.password}</span>
+              </div>
+              <Button
+                variant="outline"
+                className="w-full"
+                onClick={async () => {
+                  await navigator.clipboard.writeText(`BlakeMIS login\nUsername: ${login.data!.username}\nPassword: ${login.data!.password}`);
+                  setCopied(true);
+                }}
+              >
+                <Copy className="size-4" /> {copied ? "Copied" : "Copy login details"}
+              </Button>
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              This login was made before logins were saved, so its password isn't known. Press <b>New password</b> to
+              give the pupil a new one you can see here from now on.
+            </p>
+          )}
+          <DialogFooter className="gap-2 sm:justify-between">
+            <Button
+              variant="outline"
+              className="text-destructive"
+              disabled={busy}
+              onClick={async () => {
+                if (!confirm("Remove this pupil's login? They won't be able to sign in.")) return;
+                setBusy(true);
+                try {
+                  await remove({ data: { studentId } });
+                  toast.success("Pupil login removed");
+                  setOpen(false);
+                  onDone();
+                } catch (e) {
+                  toast.error((e as Error).message);
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            >
+              Remove login
+            </Button>
+            <Button
+              variant="outline"
+              disabled={busy}
+              onClick={async () => {
+                if (login.data && !confirm("Give this pupil a new password? Their current one will stop working.")) return;
+                setBusy(true);
+                try {
+                  await reset({ data: { studentId } });
+                  await login.refetch();
+                  setCopied(false);
+                  toast.success("New password set");
+                } catch (e) {
+                  toast.error((e as Error).message);
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            >
+              <RefreshCw className="size-4" /> New password
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
