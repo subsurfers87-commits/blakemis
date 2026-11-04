@@ -26,35 +26,84 @@ async function resetOne(admin: Admin, s: PupilRow) {
   return { username, password };
 }
 
-/** Creates a login like "elijahd" / "octopus27"; adds 2, 3… when the username is taken. */
-async function makePupilLogin(admin: Admin, student: PupilRow) {
-  const base = loginBase(student.first_name, student.last_name);
-  const password = simplePassword();
-  for (let n = 1; n < 50; n++) {
-    const username = n === 1 ? base : `${base}${n}`;
-    const { data: created, error } = await admin.auth.admin.createUser({
-      email: `${username}@pupil.blakemis.local`,
-      password,
-      email_confirm: true,
-      user_metadata: { full_name: `${student.first_name} ${student.last_name}`, pupil_username: username },
-    });
-    if (error) {
-      const m = error.message.toLowerCase();
-      if (m.includes("already") || m.includes("exists")) continue;
-      throw new Error(error.message);
-    }
-    if (!created.user) throw new Error("Could not create login");
-    await admin.from("user_roles").delete().eq("user_id", created.user.id);
-    const { error: roleError } = await admin.from("user_roles").insert({ user_id: created.user.id, role: "student" });
-    const { error: linkError } = await admin.from("students").update({ user_id: created.user.id }).eq("id", student.id);
-    if (roleError || linkError) {
-      await admin.auth.admin.deleteUser(created.user.id);
-      throw new Error(roleError?.message ?? linkError?.message ?? "Could not link login");
-    }
-    await saveLogin(admin, student.id, username, password);
-    return { username, password };
+type LoginResult = { studentId: string; name: string; username: string; password: string; error?: string };
+
+/** Usernames already in use, read from profiles in one query instead of trial-and-error sign-ups. */
+async function takenUsernames(admin: Admin) {
+  const { data } = await admin.from("profiles").select("email").like("email", "%@pupil.blakemis.local").range(0, 19999);
+  return new Set((data ?? []).map((r) => (r.email ?? "").split("@")[0]!.toLowerCase()));
+}
+
+/**
+ * Creates logins like "elijahd" / "octopus27" (adds 2, 3… when taken) for several pupils at once:
+ * accounts are created in parallel, then roles, links and saved logins are written in a few combined calls.
+ */
+async function makePupilLogins(admin: Admin, students: PupilRow[]): Promise<LoginResult[]> {
+  const taken = await takenUsernames(admin);
+  const pick = (base: string) => {
+    let n = 1;
+    while (taken.has(n === 1 ? base : `${base}${n}`)) n++;
+    const u = n === 1 ? base : `${base}${n}`;
+    taken.add(u);
+    return u;
+  };
+  const made = await Promise.all(
+    students.map(async (st) => {
+      const name = `${st.first_name} ${st.last_name}`;
+      const base = loginBase(st.first_name, st.last_name);
+      const password = simplePassword();
+      for (let tries = 0; tries < 20; tries++) {
+        const username = pick(base);
+        const { data: created, error } = await admin.auth.admin.createUser({
+          email: `${username}@pupil.blakemis.local`,
+          password,
+          email_confirm: true,
+          user_metadata: { full_name: name, pupil_username: username },
+        });
+        if (error) {
+          const m = error.message.toLowerCase();
+          if (m.includes("already") || m.includes("exists")) continue;
+          return { studentId: st.id, name, username: "", password: "", error: error.message } as LoginResult & { uid?: string };
+        }
+        if (!created.user) break;
+        return { studentId: st.id, name, username, password, uid: created.user.id };
+      }
+      return { studentId: st.id, name, username: "", password: "", error: "Could not find a free username" } as LoginResult & { uid?: string };
+    }),
+  );
+  const ok = made.filter((m): m is LoginResult & { uid: string } => !!(m as { uid?: string }).uid);
+  if (!ok.length) return made.map(({ uid: _u, ...r }) => r);
+  const uids = ok.map((m) => m.uid);
+  await admin.from("user_roles").delete().in("user_id", uids);
+  const { error: roleError } = await admin.from("user_roles").insert(uids.map((user_id) => ({ user_id, role: "student" as const })));
+  if (roleError) {
+    await Promise.all(uids.map((id) => admin.auth.admin.deleteUser(id)));
+    return made.map(({ uid: _u, ...r }) => (r.error ? r : { ...r, username: "", password: "", error: roleError.message }));
   }
-  throw new Error("Could not find a free username");
+  const linkErrors = new Set<string>();
+  await Promise.all(
+    ok.map(async (m) => {
+      const { error } = await admin.from("students").update({ user_id: m.uid }).eq("id", m.studentId);
+      if (error) {
+        linkErrors.add(m.studentId);
+        await admin.auth.admin.deleteUser(m.uid);
+      }
+    }),
+  );
+  const linked = ok.filter((m) => !linkErrors.has(m.studentId));
+  if (linked.length)
+    await admin.from("pupil_logins").upsert(
+      linked.map((m) => ({ student_id: m.studentId, username: m.username, password: m.password, updated_at: new Date().toISOString() })),
+    );
+  return made.map(({ uid: _u, ...r }) =>
+    linkErrors.has(r.studentId) ? { ...r, username: "", password: "", error: "Could not link login" } : r,
+  );
+}
+
+async function makePupilLogin(admin: Admin, student: PupilRow) {
+  const [r] = await makePupilLogins(admin, [student]);
+  if (!r || r.error) throw new Error(r?.error ?? "Could not create login");
+  return { username: r.username, password: r.password };
 }
 
 export const generatePupilLogin = createServerFn({ method: "POST" })
@@ -81,17 +130,7 @@ export const generatePupilLoginsBatch = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: students } = await supabaseAdmin
       .from("students").select("id, first_name, last_name, user_id").in("id", data.studentIds);
-    const results: { studentId: string; name: string; username: string; password: string; error?: string }[] = [];
-    for (const s of students ?? []) {
-      if (s.user_id) continue;
-      try {
-        const r = await makePupilLogin(supabaseAdmin, s);
-        results.push({ studentId: s.id, name: `${s.first_name} ${s.last_name}`, ...r });
-      } catch (e) {
-        results.push({ studentId: s.id, name: `${s.first_name} ${s.last_name}`, username: "", password: "", error: (e as Error).message });
-      }
-    }
-    return results;
+    return makePupilLogins(supabaseAdmin, (students ?? []).filter((st) => !st.user_id));
   });
 
 export const createPupilLogin = createServerFn({ method: "POST" })
