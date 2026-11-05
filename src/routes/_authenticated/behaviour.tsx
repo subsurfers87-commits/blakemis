@@ -20,7 +20,8 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { fullName, studentsQuery } from "@/lib/mis";
+import { studentsQuery } from "@/lib/mis";
+import { StudentPicker } from "@/components/StudentPicker";
 import { useAuth } from "@/lib/useAuth";
 
 export const Route = createFileRoute("/_authenticated/behaviour")({
@@ -127,21 +128,11 @@ function BehaviourPage() {
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1 sm:col-span-2">
             <Label className="text-xs">Student</Label>
-            <Select
+            <StudentPicker
+              students={students.data ?? []}
               value={draft.student_id}
-              onValueChange={(v) => setDraft((d) => ({ ...d, student_id: v }))}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Select student" />
-              </SelectTrigger>
-              <SelectContent>
-                {(students.data ?? []).map((s) => (
-                  <SelectItem key={s.id} value={s.id}>
-                    {fullName(s)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+              onChange={(v) => setDraft((d) => ({ ...d, student_id: v }))}
+            />
           </div>
           <div className="space-y-1">
             <Label className="text-xs">Type</Label>

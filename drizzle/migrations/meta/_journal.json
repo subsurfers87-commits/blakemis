@@ -8,6 +8,13 @@
       "when": 1793807787643,
       "tag": "0000_pupil_logins",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1793894265490,
+      "tag": "0001_student_codes",
+      "breakpoints": true
     }
   ]
 }

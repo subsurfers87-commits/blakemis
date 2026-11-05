@@ -501,6 +501,60 @@ export type Database = {
           },
         ]
       }
+      student_code_assignments: {
+        Row: {
+          code_id: string
+          created_at: string
+          student_id: string
+        }
+        Insert: {
+          code_id: string
+          created_at?: string
+          student_id: string
+        }
+        Update: {
+          code_id?: string
+          created_at?: string
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_code_assignments_code_id_fkey"
+            columns: ["code_id"]
+            isOneToOne: false
+            referencedRelation: "student_codes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_code_assignments_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      student_codes: {
+        Row: {
+          code: string
+          created_at: string
+          id: string
+          label: string
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          id?: string
+          label: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          id?: string
+          label?: string
+        }
+        Relationships: []
+      }
       students: {
         Row: {
           admission_num: string | null

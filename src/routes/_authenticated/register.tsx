@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import {
+  ArrowLeft,
   ClipboardCheck,
   Flame,
   LayoutGrid,
@@ -38,6 +39,7 @@ import {
 } from "@/lib/mis";
 import { useAuth } from "@/lib/useAuth";
 import { MobileRegister } from "@/components/MobileRegister";
+import { codeAssignmentsQuery } from "@/lib/studentCodes";
 import { esc, printDocument } from "@/lib/printDoc";
 
 export const Route = createFileRoute("/_authenticated/register")({
@@ -84,10 +86,8 @@ function RegisterPage() {
   const roster = useQuery(classRosterQuery(classId));
   const attendance = useQuery(attendanceQuery(classId, date));
 
-  useEffect(() => {
-    const first = classes.data?.[0];
-    if (!classId && first) setClassId(first.id);
-  }, [classes.data, classId]);
+  const [yearPick, setYearPick] = useState<string | null>(null);
+  const codeMap = useQuery(codeAssignmentsQuery);
 
 
   const loaded = useMemo(() => {
@@ -227,8 +227,56 @@ function RegisterPage() {
     );
   }
 
+  if (!classId) {
+    const years = Array.from(new Set(classes.data.map((c) => c.year_group?.trim() || "No year group"))).sort(
+      (a, b) => a.localeCompare(b, undefined, { numeric: true }),
+    );
+    const inYear = classes.data.filter((c) => (c.year_group?.trim() || "No year group") === yearPick);
+    return (
+      <>
+        <PageHeader
+          title="Class register"
+          subtitle={yearPick ? `${yearPick} — choose a class` : "Choose a year group"}
+          actions={
+            yearPick ? (
+              <Button variant="outline" onClick={() => setYearPick(null)}>
+                <ArrowLeft className="size-4" /> Year groups
+              </Button>
+            ) : undefined
+          }
+        />
+        <div className="flex flex-wrap justify-center gap-5 p-6 lg:p-10">
+          {(yearPick ? inYear : years).map((item, i) => {
+            const isClass = typeof item !== "string";
+            const label = isClass ? item.class_code : item;
+            const sub = isClass
+              ? `${item.subject}${item.room_num ? ` · ${item.room_num}` : ""}`
+              : `${classes.data.filter((c) => (c.year_group?.trim() || "No year group") === item).length} classes`;
+            return (
+              <button
+                key={isClass ? item.id : item}
+                type="button"
+                onClick={() => (isClass ? setClassId(item.id) : setYearPick(item))}
+                className="register-squoval flex size-36 flex-col items-center justify-center gap-1 rounded-[2.5rem] border border-border bg-card p-3 text-center shadow-panel transition hover:-translate-y-1 hover:border-primary hover:shadow-lg"
+                style={{ animationDelay: `${(i % 6) * 0.4}s` }}
+              >
+                <span className="text-xl font-bold text-primary">{label}</span>
+                <span className="text-xs text-muted-foreground">{sub}</span>
+              </button>
+            );
+          })}
+        </div>
+      </>
+    );
+  }
+
   return (
     <>
+    <div className="no-print px-4 pt-3 lg:px-6">
+      <Button size="sm" variant="ghost" onClick={() => setClassId(null)}>
+        <ArrowLeft className="size-4" /> Choose another class
+      </Button>
+    </div>
     <div className="md:hidden">
       <MobileRegister
         classes={classes.data ?? []}
@@ -378,7 +426,16 @@ function RegisterPage() {
                        className={selected?.id === s.id ? "bg-accent" : ""}
                        onClick={() => setSelected(s)}
                      >
-                       <td className="sticky left-0 bg-card font-medium">{fullName(s)}</td>
+                       <td className="sticky left-0 bg-card font-medium">
+                         <Link
+                           to="/students/$studentId"
+                           params={{ studentId: s.id }}
+                           className="hover:text-primary hover:underline"
+                           onClick={(e) => e.stopPropagation()}
+                         >
+                           {fullName(s)}
+                         </Link>
+                       </td>
                        {PERIODS.map((p, colIndex) => {
                          const m = marks[key(s.id, p.num)];
                          return (
@@ -430,6 +487,11 @@ function RegisterPage() {
                          );
                        })}
                       <td className="space-x-1">
+                        {(codeMap.data?.[s.id] ?? []).map((c) => (
+                          <Badge key={c.id} variant="outline" title={c.label} className="border-primary text-primary">
+                            {c.code}
+                          </Badge>
+                        ))}
                         {s.medical_notes && <Badge variant="destructive">Medical</Badge>}
                         {!s.media_consent && <Badge variant="secondary">No media</Badge>}
                       </td>
@@ -535,6 +597,18 @@ function RegisterPage() {
                 {selected.medical_notes}
               </p>
             )}
+            {(codeMap.data?.[selected.id] ?? []).length > 0 && (
+              <div className="mt-3 flex flex-wrap gap-1">
+                {(codeMap.data?.[selected.id] ?? []).map((c) => (
+                  <Badge key={c.id} variant="outline" className="border-primary text-primary">
+                    {c.code} · {c.label}
+                  </Badge>
+                ))}
+              </div>
+            )}
+            <Button size="sm" variant="outline" className="mt-3 w-full" asChild>
+              <Link to="/students/$studentId" params={{ studentId: selected.id }}>Open pupil profile</Link>
+            </Button>
             <div className="mt-4 space-y-2">
               <Label className="text-xs">Quick behaviour</Label>
               <div className="flex gap-2">

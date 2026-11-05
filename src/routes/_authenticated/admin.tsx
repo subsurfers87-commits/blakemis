@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAuth, type AppRole } from "@/lib/useAuth";
+import { StudentCodesManager } from "@/components/StudentCodesManager";
 import { createStaffAccount, deleteAccount } from "@/lib/pupilAccounts.functions";
 
 export const Route = createFileRoute("/_authenticated/admin")({
@@ -227,7 +228,13 @@ function AdminPage() {
             <TabsTrigger value="staff">Staff ({staff.length})</TabsTrigger>
             <TabsTrigger value="pupils">Pupils ({pupils.length})</TabsTrigger>
             <TabsTrigger value="parents">Parents ({parents.length})</TabsTrigger>
+            {isAdmin && <TabsTrigger value="codes">Pupil codes</TabsTrigger>}
           </TabsList>
+          {isAdmin && (
+            <TabsContent value="codes" className="pt-2">
+              <StudentCodesManager />
+            </TabsContent>
+          )}
           <TabsContent value="staff" className="pt-2">{table(staff, "staff")}</TabsContent>
           <TabsContent value="pupils" className="pt-2">{table(pupils, "pupil")}</TabsContent>
           <TabsContent value="parents" className="pt-2">{table(parents, "parent")}</TabsContent>
