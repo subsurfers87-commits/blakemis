@@ -89,10 +89,29 @@ function parseCsv(text: string): string[][] {
     });
 }
 
+type SortKey = "name" | "admission_num" | "year_group" | "roll_group" | "house" | "dob";
+const SORT_COLS: { key: SortKey; label: string }[] = [
+  { key: "name", label: "Student" },
+  { key: "admission_num", label: "Adm. no" },
+  { key: "year_group", label: "Year" },
+  { key: "roll_group", label: "Tutor" },
+  { key: "house", label: "House" },
+  { key: "dob", label: "DOB" },
+];
+
 function StudentsPage() {
   const qc = useQueryClient();
   const students = useQuery(studentsQuery);
   const [search, setSearch] = useState("");
+  const [sortKey, setSortKey] = useState<SortKey>("name");
+  const [sortAsc, setSortAsc] = useState(true);
+  const toggleSort = (k: SortKey) => {
+    if (k === sortKey) setSortAsc((a) => !a);
+    else {
+      setSortKey(k);
+      setSortAsc(true);
+    }
+  };
   const [addOpen, setAddOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [draft, setDraft] = useState<NewStudent>({});
@@ -195,9 +214,18 @@ function StudentsPage() {
     setMapping(auto);
   };
 
-  const filtered = (students.data ?? []).filter((s) =>
-    `${s.first_name} ${s.last_name} ${s.admission_num ?? ""}`.toLowerCase().includes(search.toLowerCase()),
-  );
+  const filtered = (students.data ?? [])
+    .filter((s) =>
+      `${s.first_name} ${s.last_name} ${s.admission_num ?? ""}`.toLowerCase().includes(search.toLowerCase()),
+    )
+    .sort((a, b) => {
+      const va = sortKey === "name" ? fullName(a) : (a[sortKey] ?? "");
+      const vb = sortKey === "name" ? fullName(b) : (b[sortKey] ?? "");
+      if (!va && vb) return 1;
+      if (va && !vb) return -1;
+      const r = String(va).localeCompare(String(vb), undefined, { numeric: true, sensitivity: "base" });
+      return sortAsc ? r : -r;
+    });
 
   return (
     <>
@@ -366,12 +394,18 @@ function StudentsPage() {
               <table className="mis-grid">
                 <thead>
                   <tr>
-                    <th>Student</th>
-                    <th>Adm. no</th>
-                    <th>Year</th>
-                    <th>Tutor</th>
-                    <th>House</th>
-                    <th>DOB</th>
+                    {SORT_COLS.map((c) => (
+                      <th key={c.key}>
+                        <button
+                          type="button"
+                          onClick={() => toggleSort(c.key)}
+                          className="inline-flex items-center gap-1 font-semibold hover:text-primary"
+                        >
+                          {c.label}
+                          {sortKey === c.key ? (sortAsc ? " ▲" : " ▼") : ""}
+                        </button>
+                      </th>
+                    ))}
                     <th>Flags</th>
                     <th />
                   </tr>

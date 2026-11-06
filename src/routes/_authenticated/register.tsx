@@ -172,12 +172,14 @@ function RegisterPage() {
     const rows = list
       .map((s, i) => `<tr><td style="width:24px">${i + 1}</td><td>${esc(fullName(s))}</td>${PERIODS.map(() => '<td class="box"></td>').join("")}</tr>`)
       .join("");
+    const fs = list.length > 30 ? 9 : list.length > 22 ? 10 : 12;
     printDocument(
       title,
-      `<h1>${esc(title)}</h1><p class="meta">Date: ${esc(new Date(date).toLocaleDateString("en-GB"))} · Room: ${esc(currentClass.room_num ?? "—")} · Teacher: ${esc(teacherName || "")} · ${list.length} pupils</p>
+      `<style>body{font-size:${fs}px} td,th{padding:2px 4px} td.box{height:${list.length > 30 ? 14 : 18}px}</style><h1>${esc(title)}</h1><p class="meta">Date: ${esc(new Date(date).toLocaleDateString("en-GB"))} · Room: ${esc(currentClass.room_num ?? "—")} · Teacher: ${esc(teacherName || "")} · ${list.length} pupils</p>
       <table><thead><tr><th style="width:24px">#</th><th style="width:30%">Pupil</th>${PERIODS.map((p) => `<th>${esc(p.label)}</th>`).join("")}</tr></thead><tbody>${rows || '<tr><td colspan="8">No pupils enrolled</td></tr>'}</tbody></table>
       <p class="small">Codes: ${MARK_CODES.map((m) => `${esc(m.code)} = ${esc(m.label)}`).join(" · ")}</p>
       <p style="margin-top:24px">Teacher signature: ______________________ &nbsp; Date: ____________</p>`,
+      false,
     );
   };
 
@@ -228,10 +230,15 @@ function RegisterPage() {
   }
 
   if (!classId) {
-    const years = Array.from(new Set(classes.data.map((c) => c.year_group?.trim() || "No year group"))).sort(
-      (a, b) => a.localeCompare(b, undefined, { numeric: true }),
+    const yearOf = (c: { year_group: string | null }) => {
+      const n = (c.year_group ?? "").match(/\d+/)?.[0];
+      return n ? `Year ${Number(n)}` : "Other";
+    };
+    const extra = Array.from(new Set(classes.data.map(yearOf))).filter(
+      (y) => !["Year 7", "Year 8", "Year 9", "Year 10", "Year 11"].includes(y),
     );
-    const inYear = classes.data.filter((c) => (c.year_group?.trim() || "No year group") === yearPick);
+    const years = ["Year 7", "Year 8", "Year 9", "Year 10", "Year 11", ...extra];
+    const inYear = classes.data.filter((c) => yearOf(c) === yearPick);
     return (
       <>
         <PageHeader
@@ -246,19 +253,18 @@ function RegisterPage() {
           }
         />
         <div className="flex flex-wrap justify-center gap-5 p-6 lg:p-10">
-          {(yearPick ? inYear : years).map((item, i) => {
+          {(yearPick ? inYear : years).map((item) => {
             const isClass = typeof item !== "string";
             const label = isClass ? item.class_code : item;
             const sub = isClass
               ? `${item.subject}${item.room_num ? ` · ${item.room_num}` : ""}`
-              : `${classes.data.filter((c) => (c.year_group?.trim() || "No year group") === item).length} classes`;
+              : `${classes.data.filter((c) => yearOf(c) === item).length} classes`;
             return (
               <button
                 key={isClass ? item.id : item}
                 type="button"
                 onClick={() => (isClass ? setClassId(item.id) : setYearPick(item))}
-                className="register-squoval flex size-36 flex-col items-center justify-center gap-1 rounded-[2.5rem] border border-border bg-card p-3 text-center shadow-panel transition hover:-translate-y-1 hover:border-primary hover:shadow-lg"
-                style={{ animationDelay: `${(i % 6) * 0.4}s` }}
+                className="flex size-36 flex-col items-center justify-center gap-1 rounded-[2.5rem] border border-border bg-card p-3 text-center shadow-panel transition hover:-translate-y-1 hover:border-primary hover:shadow-lg"
               >
                 <span className="text-xl font-bold text-primary">{label}</span>
                 <span className="text-xs text-muted-foreground">{sub}</span>
