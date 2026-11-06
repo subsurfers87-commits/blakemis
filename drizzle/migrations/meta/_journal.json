@@ -15,6 +15,13 @@
       "when": 1793894265490,
       "tag": "0001_student_codes",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1793989740004,
+      "tag": "0002_register_submissions",
+      "breakpoints": true
     }
   ]
 }

@@ -452,6 +452,41 @@ export type Database = {
           },
         ]
       }
+      register_submissions: {
+        Row: {
+          class_id: string
+          date: string
+          id: string
+          period: number
+          submitted_at: string
+          submitted_by: string | null
+        }
+        Insert: {
+          class_id: string
+          date: string
+          id?: string
+          period: number
+          submitted_at?: string
+          submitted_by?: string | null
+        }
+        Update: {
+          class_id?: string
+          date?: string
+          id?: string
+          period?: number
+          submitted_at?: string
+          submitted_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "register_submissions_class_id_fkey"
+            columns: ["class_id"]
+            isOneToOne: false
+            referencedRelation: "classes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       seating_assignments: {
         Row: {
           class_id: string

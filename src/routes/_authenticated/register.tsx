@@ -72,7 +72,7 @@ function key(studentId: string, period: number) {
 
 function RegisterPage() {
   const qc = useQueryClient();
-  const { user, fullName: teacherName } = useAuth();
+  const { user, isAdmin, fullName: teacherName } = useAuth();
   const classes = useQuery(classesQuery);
   const [classId, setClassId] = useState<string | null>(null);
   const [date, setDate] = useState(today());
@@ -88,6 +88,49 @@ function RegisterPage() {
 
   const [yearPick, setYearPick] = useState<string | null>(null);
   const codeMap = useQuery(codeAssignmentsQuery);
+  const submissions = useQuery({
+    queryKey: ["register-submissions", classId, date],
+    enabled: !!classId,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("register_submissions")
+        .select("period")
+        .eq("class_id", classId!)
+        .eq("date", date);
+      if (error) throw error;
+      return new Set((data ?? []).map((r) => r.period));
+    },
+  });
+  const locked = submissions.data ?? new Set<number>();
+  const isLocked = (period: number) => locked.has(period) && !isAdmin;
+  const detentionIds = useQuery({
+    queryKey: ["register-detentions", classId],
+    enabled: !!classId,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("detentions")
+        .select("student_id")
+        .in("status", ["Pending", "Rescheduled"]);
+      if (error) throw error;
+      return new Set((data ?? []).map((r) => r.student_id));
+    },
+  });
+  const unsubmit = useMutation({
+    mutationFn: async (period: number) => {
+      const { error } = await supabase
+        .from("register_submissions")
+        .delete()
+        .eq("class_id", classId!)
+        .eq("date", date)
+        .eq("period", period);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success("Register column unsubmitted");
+      qc.invalidateQueries({ queryKey: ["register-submissions"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
 
 
   const loaded = useMemo(() => {
@@ -109,6 +152,10 @@ function RegisterPage() {
   }).length;
 
   const setMark = (studentId: string, period: number, code: string | undefined) => {
+    if (isLocked(period)) {
+      toast.error("This column has been submitted. An admin must unsubmit it first.");
+      return;
+    }
     setMarks((prev) => {
       const next = { ...prev };
       const k = key(studentId, period);
@@ -122,7 +169,7 @@ function RegisterPage() {
   const save = useMutation({
     mutationFn: async () => {
       if (!classId) return;
-      const rows = Object.entries(marks).map(([k, v]) => {
+      const rows = Object.entries(marks).filter(([k]) => !isLocked(Number(k.split(":")[1]))).map(([k, v]) => {
         const [studentId = "", period = "0"] = k.split(":");
         return {
           student_id: studentId,
@@ -134,7 +181,7 @@ function RegisterPage() {
           recorded_by: user?.id ?? null,
         };
       });
-      const removed = Object.keys(loaded).filter((k) => !marks[k]);
+      const removed = Object.keys(loaded).filter((k) => !marks[k] && !isLocked(Number(k.split(":")[1])));
       for (const k of removed) {
         const [studentId = "", period = "0"] = k.split(":");
         const { error } = await supabase
@@ -152,9 +199,18 @@ function RegisterPage() {
           .upsert(rows, { onConflict: "student_id,date,period" });
         if (error) throw error;
       }
+      const periods = Array.from(new Set(rows.map((r) => r.period))).filter((p) => !locked.has(p));
+      if (periods.length) {
+        const { error } = await supabase.from("register_submissions").upsert(
+          periods.map((period) => ({ class_id: classId, date, period, submitted_by: user?.id ?? null })),
+          { onConflict: "class_id,date,period", ignoreDuplicates: true },
+        );
+        if (error) throw error;
+      }
     },
     onSuccess: () => {
-      toast.success("Register saved");
+      toast.success("Register saved and submitted");
+      qc.invalidateQueries({ queryKey: ["register-submissions"] });
       setDirty(false);
       qc.invalidateQueries({ queryKey: ["attendance"] });
       qc.invalidateQueries({ queryKey: ["attendance-today"] });
@@ -230,8 +286,8 @@ function RegisterPage() {
   }
 
   if (!classId) {
-    const yearOf = (c: { year_group: string | null }) => {
-      const n = (c.year_group ?? "").match(/\d+/)?.[0];
+    const yearOf = (c: { year_group: string | null; class_code: string }) => {
+      const n = (c.year_group ?? "").match(/\d+/)?.[0] ?? (c.class_code ?? "").match(/^\D*(\d{1,2})/)?.[1];
       return n ? `Year ${Number(n)}` : "Other";
     };
     const extra = Array.from(new Set(classes.data.map(yearOf))).filter(
@@ -420,6 +476,20 @@ function RegisterPage() {
                         className={p.num === activePeriod ? "bg-accent text-accent-foreground" : ""}
                       >
                         {p.label}
+                        {locked.has(p.num) && (
+                          <div className="mt-0.5 text-[10px] font-normal text-muted-foreground">
+                            🔒 Submitted
+                            {isAdmin && (
+                              <button
+                                type="button"
+                                className="ml-1 text-primary underline"
+                                onClick={() => unsubmit.mutate(p.num)}
+                              >
+                                Unsubmit
+                              </button>
+                            )}
+                          </div>
+                        )}
                       </th>
                     ))}
                     <th>Flags</th>
@@ -436,7 +506,8 @@ function RegisterPage() {
                          <Link
                            to="/students/$studentId"
                            params={{ studentId: s.id }}
-                           className="hover:text-primary hover:underline"
+                           className={`hover:underline ${detentionIds.data?.has(s.id) ? "font-semibold text-destructive" : "hover:text-primary"}`}
+                           title={detentionIds.data?.has(s.id) ? "Has a detention" : undefined}
                            onClick={(e) => e.stopPropagation()}
                          >
                            {fullName(s)}
@@ -452,7 +523,8 @@ function RegisterPage() {
                              <button
                                type="button"
                                data-mark-cell={`${rowIndex}-${colIndex}`}
-                               className={`mis-mark-cell ${m ? markTone(m.code) : ""} ${
+                               disabled={isLocked(p.num)}
+                               className={`mis-mark-cell ${m ? markTone(m.code) : ""} ${isLocked(p.num) ? "cursor-not-allowed opacity-70" : ""} ${
                                  projector ? "size-10 text-base" : ""
                                }`}
                                onClick={(e) => {
