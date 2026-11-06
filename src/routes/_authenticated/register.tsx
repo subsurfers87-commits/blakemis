@@ -102,7 +102,7 @@ function RegisterPage() {
     },
   });
   const locked = submissions.data ?? new Set<number>();
-  const isLocked = (period: number) => locked.has(period) && !isAdmin;
+  const isLocked = (period: number) => locked.has(period);
   const detentionIds = useQuery({
     queryKey: ["register-detentions", classId],
     enabled: !!classId,
