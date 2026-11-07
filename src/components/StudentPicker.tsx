@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 import { fullName, type Student } from "@/lib/mis";
 
 /** Type-to-search pupil picker. */
@@ -28,6 +29,7 @@ export function StudentPicker({
       <div className="relative">
         <Search className="pointer-events-none absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
         <Input
+          aria-label="Search for a pupil"
           className="pl-8"
           placeholder={chosen ? fullName(chosen) : "Search for a pupil by name…"}
           value={q}
@@ -44,9 +46,10 @@ export function StudentPicker({
         <ul className="max-h-56 overflow-auto rounded-md border border-border bg-popover">
           {matches.map((s) => (
             <li key={s.id}>
-              <button
+              <Button
                 type="button"
-                className="flex w-full justify-between px-3 py-2 text-left text-sm hover:bg-accent"
+                variant="ghost"
+                className="h-auto w-full justify-between gap-3 rounded-none px-3 py-2 text-left text-sm whitespace-normal"
                 onClick={() => {
                   onChange(s.id);
                   setQ("");
@@ -54,7 +57,7 @@ export function StudentPicker({
               >
                 <span>{fullName(s)}</span>
                 <span className="text-xs text-muted-foreground">{s.year_group ?? ""} {s.roll_group ?? ""}</span>
-              </button>
+              </Button>
             </li>
           ))}
         </ul>

@@ -18,3 +18,4 @@
 - [x] Show detention register access on the register dashboard.
 - [x] Left-align the register's third button row.
 - [x] Make the orange selection follow the pupil and lesson being marked.
+- [ ] Make detention registers match class registers and add pupil search when issuing detentions.

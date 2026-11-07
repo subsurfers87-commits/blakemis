@@ -2,13 +2,14 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Plus, Timer } from "lucide-react";
+import { ArrowLeft, Plus, Search, Timer } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { EmptyState, PageHeader } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
+import { StudentPicker } from "@/components/StudentPicker";
 import {
   Dialog,
   DialogContent,
@@ -23,7 +24,6 @@ import {
   DETENTION_STATUSES,
   DETENTION_TYPES,
   escalate,
-  fullName,
   nextSchoolDay,
   studentsQuery,
   today,
@@ -65,6 +65,9 @@ function DetentionsPage() {
   const students = useQuery(studentsQuery);
   const [date, setDate] = useState(today());
   const [open, setOpen] = useState(false);
+  const [type, setType] = useState<string>("Break");
+  const [search, setSearch] = useState("");
+  const [activeId, setActiveId] = useState<string | null>(null);
   const [draft, setDraft] = useState({
     student_id: "",
     detention_type: "Break",
@@ -135,8 +138,27 @@ function DetentionsPage() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  const sessionRows = (detentions.data ?? [])
+    .filter((row) => row.detention_type === type)
+    .sort((a, b) => `${a.students?.last_name ?? ""} ${a.students?.first_name ?? ""}`.localeCompare(`${b.students?.last_name ?? ""} ${b.students?.first_name ?? ""}`));
+  const rows = sessionRows.filter((row) =>
+    `${row.students?.first_name ?? ""} ${row.students?.last_name ?? ""}`.toLowerCase().includes(search.trim().toLowerCase()),
+  );
+  const attended = sessionRows.filter((row) => row.status === "Attended").length;
+  const late = sessionRows.filter((row) => row.status === "Late").length;
+  const missing = sessionRows.filter((row) => row.status === "Failed to Attend").length;
+  const statusTone = (status: string) => status === "Attended"
+    ? "bg-success text-success-foreground border-success"
+    : status === "Late" ? "bg-warning text-warning-foreground border-warning"
+    : status === "Failed to Attend" ? "bg-destructive text-destructive-foreground border-destructive"
+    : "bg-card text-muted-foreground";
+  const statusMark = (status: string) => status === "Attended" ? "/" : status === "Late" ? "L" : status === "Failed to Attend" ? "N" : status === "Rescheduled" ? "R" : "—";
+
   const issueDialog = (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={(value) => {
+      setOpen(value);
+      if (value) setDraft((current) => ({ ...current, detention_type: type, scheduled_date: date }));
+    }}>
       <DialogTrigger asChild>
         <Button disabled={!students.data?.length}>
           <Plus className="size-4" /> Issue detention
@@ -152,21 +174,11 @@ function DetentionsPage() {
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1 sm:col-span-2">
             <Label className="text-xs">Student</Label>
-            <Select
+            <StudentPicker
+              students={students.data ?? []}
               value={draft.student_id}
-              onValueChange={(v) => setDraft((d) => ({ ...d, student_id: v }))}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Select student" />
-              </SelectTrigger>
-              <SelectContent>
-                {(students.data ?? []).map((s) => (
-                  <SelectItem key={s.id} value={s.id}>
-                    {fullName(s)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+              onChange={(v) => setDraft((d) => ({ ...d, student_id: v }))}
+            />
           </div>
           <div className="space-y-1">
             <Label className="text-xs">Type</Label>
@@ -189,6 +201,7 @@ function DetentionsPage() {
           <div className="space-y-1">
             <Label className="text-xs">Date</Label>
             <Input
+              aria-label="Detention date"
               type="date"
               value={draft.scheduled_date}
               onChange={(e) => setDraft((d) => ({ ...d, scheduled_date: e.target.value }))}
@@ -197,6 +210,7 @@ function DetentionsPage() {
           <div className="space-y-1 sm:col-span-2">
             <Label className="text-xs">Reason</Label>
             <Input
+              aria-label="Reason"
               maxLength={200}
               value={draft.reason}
               onChange={(e) => setDraft((d) => ({ ...d, reason: e.target.value }))}
@@ -215,92 +229,69 @@ function DetentionsPage() {
   return (
     <>
       <PageHeader
-        title="Daily detention register"
-        subtitle="Break, after school and headteacher detentions"
-        actions={
-          <>
-            <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="w-40" />
-            {issueDialog}
-          </>
-        }
+        title="Detention register"
       />
-
+      <div className="sticky top-0 z-20 border-b border-border bg-card">
+        <div className="flex flex-wrap items-center gap-2 px-4 py-3 lg:px-6">
+          <Button variant="outline" asChild><Link to="/register"><ArrowLeft className="size-4" /> Class registers</Link></Button>
+          {issueDialog}
+        </div>
+        <div className="flex flex-wrap items-center gap-3 border-t border-border px-4 py-3 lg:px-6">
+          <Input aria-label="Register date" type="date" value={date} onChange={(e) => { setDate(e.target.value); setActiveId(null); }} className="w-40" />
+          <div role="group" aria-label="Detention session" className="flex flex-wrap gap-1">
+            {DETENTION_TYPES.map((session) => <Button key={session} size="sm" variant={type === session ? "default" : "outline"} aria-pressed={type === session} onClick={() => { setType(session); setActiveId(null); }}>
+              {session}<span className="tabular-nums">{(detentions.data ?? []).filter((row) => row.detention_type === session).length}</span>
+            </Button>)}
+          </div>
+          <span className="text-sm font-semibold text-success">{attended + late} of {sessionRows.length} Present</span>
+        </div>
+      </div>
       <div className="space-y-4 p-4 lg:p-6">
-        {DETENTION_TYPES.map((type) => {
-          const rows = (detentions.data ?? []).filter((r) => r.detention_type === type);
-          return (
-            <div key={type} className="rounded-lg border border-border bg-card shadow-card">
-              <div className="flex items-center justify-between border-b border-border px-4 py-3">
-                <h2 className="text-sm font-semibold">{type} detention</h2>
-                <Badge variant="secondary">{rows.length} student(s)</Badge>
-              </div>
-              {rows.length ? (
-                <div className="overflow-x-auto">
-                  <table className="mis-grid">
-                    <thead>
-                      <tr>
-                        <th>Student</th>
-                        <th>Year</th>
-                        <th>Reason</th>
-                        <th>Status</th>
-                        <th>Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {rows.map((r) => (
-                        <tr key={r.id}>
-                          <td className="font-medium">
-                            {r.students ? `${r.students.last_name}, ${r.students.first_name}` : "—"}
-                          </td>
-                          <td>{r.students?.year_group ?? "—"}</td>
-                          <td>
-                            {r.reason ?? "—"}
-                            {r.escalated_from_id && (
-                              <Badge variant="destructive" className="ml-2">
-                                Escalated
-                              </Badge>
-                            )}
-                          </td>
-                          <td>
-                            <Badge
-                              variant={
-                                r.status === "Attended"
-                                  ? "default"
-                                  : r.status === "Failed to Attend"
-                                    ? "destructive"
-                                    : "secondary"
-                              }
-                            >
-                              {r.status}
-                            </Badge>
-                          </td>
-                          <td>
-                            <Select value={r.status} onValueChange={(v) => setStatus.mutate({ row: r, status: v })}>
-                              <SelectTrigger className="h-8 w-44">
-                                <SelectValue />
-                              </SelectTrigger>
-                              <SelectContent>
-                                {DETENTION_STATUSES.map((s) => (
-                                  <SelectItem key={s} value={s}>
-                                    {s}
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              ) : (
-                <p className="px-4 py-6 text-sm text-muted-foreground">
-                  No students assigned to {type.toLowerCase()} detention on this date.
-                </p>
-              )}
-            </div>
-          );
-        })}
+        <div className="grid grid-cols-3 gap-3 border-b border-border pb-4">
+          <div><p className="text-xs text-muted-foreground">Present</p><p className="text-xl font-semibold text-success tabular-nums">{attended}</p></div>
+          <div><p className="text-xs text-muted-foreground">Late</p><p className="text-xl font-semibold text-warning tabular-nums">{late}</p></div>
+          <div><p className="text-xs text-muted-foreground">Not attended</p><p className="text-xl font-semibold text-destructive tabular-nums">{missing}</p></div>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-sm font-semibold">{type} detention · {sessionRows.length} pupils</h2>
+          <div className="relative w-full sm:w-64">
+            <Search className="pointer-events-none absolute left-3 top-2.5 size-4 text-muted-foreground" />
+            <Input aria-label="Search detention register" placeholder="Search pupil names…" className="pl-9" value={search} onChange={(e) => setSearch(e.target.value)} />
+          </div>
+        </div>
+        {detentions.isError ? <p role="alert" className="text-sm text-destructive">Unable to load detentions: {detentions.error.message}</p> : detentions.isPending ? <p className="text-sm text-muted-foreground">Loading detention register…</p> : rows.length ? (
+          <div className="overflow-x-auto rounded-lg border border-border bg-card shadow-card">
+            <table className="mis-grid">
+              <thead><tr><th className="sticky left-0 z-10 bg-muted">Student</th><th className="bg-accent text-accent-foreground">Mark</th><th>Year</th><th>Status</th><th>Reason</th></tr></thead>
+              <tbody>{rows.map((row, index) => (
+                <tr key={row.id} className={activeId === row.id ? "bg-accent" : ""}>
+                  <td className={`sticky left-0 font-medium ${activeId === row.id ? "bg-accent text-accent-foreground" : "bg-card"}`}>
+                    <Link to="/students/$studentId" params={{ studentId: row.student_id }} className="whitespace-nowrap hover:text-primary hover:underline">{row.students ? `${row.students.last_name}, ${row.students.first_name}` : "—"}</Link>
+                  </td>
+                  <td className="bg-accent/60">
+                    <Select value={row.status} onValueChange={(status) => setStatus.mutate({ row, status })} disabled={setStatus.isPending}>
+                      <SelectTrigger
+                        aria-label={`Attendance for ${row.students?.first_name ?? "pupil"} ${row.students?.last_name ?? ""}: ${row.status}`}
+                        className={`mis-mark-cell p-0 [&>svg]:hidden ${statusTone(row.status)} ${activeId === row.id ? "ring-2 ring-primary ring-offset-2 ring-offset-card" : ""}`}
+                        onFocus={() => setActiveId(row.id)}
+                        data-detention-mark={index}
+                        onKeyDown={(event) => {
+                          if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+                          const next = document.querySelector<HTMLButtonElement>(`[data-detention-mark="${index + (event.key === "ArrowDown" ? 1 : -1)}"]`);
+                          if (next) { event.preventDefault(); event.stopPropagation(); next.focus(); next.scrollIntoView({ block: "nearest" }); }
+                        }}
+                      >{statusMark(row.status)}</SelectTrigger>
+                      <SelectContent>{DETENTION_STATUSES.map((status) => <SelectItem key={status} value={status}>{status}</SelectItem>)}</SelectContent>
+                    </Select>
+                  </td>
+                  <td className="whitespace-nowrap">{row.students?.year_group ?? "—"}</td>
+                  <td className="whitespace-nowrap">{row.status}</td>
+                  <td className="min-w-40 max-w-80 break-words">{row.reason ?? "—"}{row.escalated_from_id && <Badge variant="destructive" className="ml-2">Escalated</Badge>}</td>
+                </tr>
+              ))}</tbody>
+            </table>
+          </div>
+        ) : <p className="py-6 text-sm text-muted-foreground">{search.trim() ? "No pupils match your search." : `No pupils assigned to ${type.toLowerCase()} detention on this date.`}</p>}
 
         {!students.data?.length && (
           <EmptyState
