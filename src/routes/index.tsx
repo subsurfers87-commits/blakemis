@@ -13,6 +13,8 @@ export const Route = createFileRoute("/")({
           "Take registers, log behaviour, run detentions, set homework and design seating plans from one clean school MIS.",
       },
       { property: "og:title", content: "BlakeMIS — School Management Information System" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       {
         property: "og:description",
         content:

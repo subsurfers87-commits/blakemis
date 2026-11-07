@@ -11,3 +11,4 @@
 
 - Pupil usernames map internally to `<username>@pupil.blakemis.local` so pupils can sign in without managing email addresses.
 - Pupil login passwords are kept in `pupil_logins` (staff-only SELECT, written only by server functions) so staff can look them up again; every create/reset/remove path must update it.
+- Register cursor state follows mark-cell focus separately from the pupil detail panel, so keyboard navigation moves the pupil and period highlight without opening or resizing the panel.

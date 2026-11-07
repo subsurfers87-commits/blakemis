@@ -41,6 +41,8 @@ export const Route = createFileRoute("/_authenticated/detentions")({
         content: "Daily centralised detention register with automatic escalation.",
       },
       { name: "robots", content: "noindex" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: DetentionsPage,

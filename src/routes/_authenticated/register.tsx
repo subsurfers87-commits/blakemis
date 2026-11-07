@@ -9,6 +9,7 @@ import {
   LayoutGrid,
   Printer,
   Save,
+  Timer,
   Undo2,
   X,
 } from "lucide-react";
@@ -49,6 +50,8 @@ export const Route = createFileRoute("/_authenticated/register")({
       { name: "description", content: "Take multi-period registers with live attendance counts." },
       { property: "og:title", content: "Class register — BlakeMIS" },
       { property: "og:description", content: "Take multi-period registers with live attendance counts." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
     ],
   }),
@@ -79,6 +82,7 @@ function RegisterPage() {
   const [activePeriod, setActivePeriod] = useState(1);
   const [projector, setProjector] = useState(false);
   const [selected, setSelected] = useState<Student | null>(null);
+  const [activeStudentId, setActiveStudentId] = useState<string | null>(null);
   const [marks, setMarks] = useState<MarkMap>({});
   const [dirty, setDirty] = useState(false);
 
@@ -92,10 +96,11 @@ function RegisterPage() {
     queryKey: ["register-submissions", classId, date],
     enabled: !!classId,
     queryFn: async () => {
+      if (!classId) return new Set<number>();
       const { data, error } = await supabase
         .from("register_submissions")
         .select("period")
-        .eq("class_id", classId!)
+        .eq("class_id", classId)
         .eq("date", date);
       if (error) throw error;
       return new Set((data ?? []).map((r) => r.period));
@@ -117,10 +122,11 @@ function RegisterPage() {
   });
   const unsubmit = useMutation({
     mutationFn: async (period: number) => {
+      if (!classId) return;
       const { error } = await supabase
         .from("register_submissions")
         .delete()
-        .eq("class_id", classId!)
+        .eq("class_id", classId)
         .eq("date", date)
         .eq("period", period);
       if (error) throw error;
@@ -145,6 +151,11 @@ function RegisterPage() {
     setMarks(loaded);
     setDirty(false);
   }, [loaded]);
+
+  useEffect(() => {
+    setActiveStudentId(null);
+    setSelected(null);
+  }, [classId, date]);
 
   const presentCount = (roster.data ?? []).filter((s) => {
     const m = marks[key(s.id, activePeriod)];
@@ -301,11 +312,16 @@ function RegisterPage() {
           title="Class register"
           subtitle={yearPick ? `${yearPick} — choose a class` : "Choose a year group"}
           actions={
-            yearPick ? (
-              <Button variant="outline" onClick={() => setYearPick(null)}>
-                <ArrowLeft className="size-4" /> Year groups
+            <>
+              {yearPick && (
+                <Button variant="outline" onClick={() => setYearPick(null)}>
+                  <ArrowLeft className="size-4" /> Year groups
+                </Button>
+              )}
+              <Button variant="outline" asChild>
+                <Link to="/detentions"><Timer className="size-4" /> Detention register</Link>
               </Button>
-            ) : undefined
+            </>
           }
         />
         <div className="flex flex-wrap justify-center gap-5 p-6 lg:p-10">
@@ -334,9 +350,12 @@ function RegisterPage() {
 
   return (
     <>
-    <div className="no-print px-4 pt-3 lg:px-6">
+    <div className="no-print flex flex-wrap items-center gap-2 px-4 pt-3 lg:px-6">
       <Button size="sm" variant="ghost" onClick={() => setClassId(null)}>
         <ArrowLeft className="size-4" /> Choose another class
+      </Button>
+      <Button size="sm" variant="outline" className="md:hidden" asChild>
+        <Link to="/detentions"><Timer className="size-4" /> Detention register</Link>
       </Button>
     </div>
     <div className="md:hidden">
@@ -441,7 +460,8 @@ function RegisterPage() {
           <span className="text-sm font-semibold text-primary">
             {presentCount} of {roster.data?.length ?? 0} Present
           </span>
-          <div className="ml-auto flex gap-2">
+        </div>
+        <div className="flex flex-wrap items-center justify-start gap-2 border-t border-border px-4 py-3 lg:px-6">
             <Button size="sm" variant="outline" onClick={markAllPresent} disabled={!roster.data?.length}>
               <ClipboardCheck className="size-4" /> Mark all present
             </Button>
@@ -458,7 +478,9 @@ function RegisterPage() {
                 <Flame className="size-4" /> Behaviour
               </Link>
             </Button>
-          </div>
+            <Button size="sm" variant="outline" asChild>
+              <Link to="/detentions"><Timer className="size-4" /> Detention register</Link>
+            </Button>
         </div>
       </div>
 
@@ -499,10 +521,10 @@ function RegisterPage() {
                    {roster.data.map((s, rowIndex) => (
                      <tr
                        key={s.id}
-                       className={selected?.id === s.id ? "bg-accent" : ""}
-                       onClick={() => setSelected(s)}
+                       className={activeStudentId === s.id ? "bg-accent" : ""}
+                       onClick={() => { setSelected(s); setActiveStudentId(s.id); }}
                      >
-                       <td className="sticky left-0 bg-card font-medium">
+                       <td className={`sticky left-0 font-medium ${activeStudentId === s.id ? "bg-accent text-accent-foreground" : "bg-card"}`}>
                          <Link
                            to="/students/$studentId"
                            params={{ studentId: s.id }}
@@ -526,9 +548,15 @@ function RegisterPage() {
                                disabled={isLocked(p.num)}
                                className={`mis-mark-cell ${m ? markTone(m.code) : ""} ${isLocked(p.num) ? "cursor-not-allowed opacity-70" : ""} ${
                                  projector ? "size-10 text-base" : ""
-                               }`}
+                               } ${activeStudentId === s.id && activePeriod === p.num ? "ring-2 ring-primary ring-offset-2 ring-offset-card" : ""}`}
+                               onFocus={() => {
+                                 setActiveStudentId(s.id);
+                                 setActivePeriod(p.num);
+                               }}
                                onClick={(e) => {
                                  e.stopPropagation();
+                                 setActiveStudentId(s.id);
+                                 setActivePeriod(p.num);
                                  setMark(s.id, p.num, cycle(m?.code));
                                }}
                                onKeyDown={(e) => {
@@ -536,9 +564,10 @@ function RegisterPage() {
                                    const next = document.querySelector<HTMLButtonElement>(
                                      `[data-mark-cell="${r}-${c}"]`,
                                    );
-                                   if (next) {
+                                   if (next && !next.disabled) {
                                      e.preventDefault();
                                      next.focus();
+                                     next.scrollIntoView({ block: "nearest", inline: "nearest" });
                                    }
                                  };
                                  if (e.key === "ArrowRight") return moveTo(rowIndex, colIndex + 1);

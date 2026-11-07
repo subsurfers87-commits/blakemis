@@ -15,3 +15,6 @@
 - [x] Register picker: floating year-group then class bubbles.
 - [x] Pupil codes (M medication, FM free school meals) shown on registers; admins create and assign codes.
 - [x] Register names open pupil profiles; behaviour positives use pupil search.
+- [x] Show detention register access on the register dashboard.
+- [x] Left-align the register's third button row.
+- [x] Make the orange selection follow the pupil and lesson being marked.
