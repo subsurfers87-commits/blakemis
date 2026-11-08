@@ -29,6 +29,13 @@
       "when": 1793989958924,
       "tag": "0003_lock_registers_for_everyone",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1794129389327,
+      "tag": "0004_after_school_detentions_only",
+      "breakpoints": true
     }
   ]
 }

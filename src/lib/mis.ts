@@ -111,7 +111,7 @@ export const PERIODS = [
   { num: 7, label: "P5" },
 ];
 
-export const DETENTION_TYPES = ["Break", "After School", "Headteacher"] as const;
+export { DETENTION_TYPES } from "./detentionRules";
 export const DETENTION_STATUSES = [
   "Pending",
   "Attended",
@@ -152,11 +152,6 @@ export function nextSchoolDay(from: string) {
     d.setUTCDate(d.getUTCDate() + 1);
   } while (d.getUTCDay() === 0 || d.getUTCDay() === 6);
   return d.toISOString().slice(0, 10);
-}
-
-export function escalate(type: string) {
-  if (type === "Break") return "After School";
-  return "Headteacher";
 }
 
 /* ---------- queries ---------- */

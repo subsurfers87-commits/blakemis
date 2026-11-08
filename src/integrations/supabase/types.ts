@@ -262,7 +262,7 @@ export type Database = {
         Insert: {
           created_at?: string
           created_by?: string | null
-          detention_type: string
+          detention_type?: string
           escalated_from_id?: string | null
           id?: string
           reason?: string | null

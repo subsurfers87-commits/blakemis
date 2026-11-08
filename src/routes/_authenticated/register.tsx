@@ -9,6 +9,7 @@ import {
   LayoutGrid,
   Printer,
   Save,
+  Search,
   Timer,
   Undo2,
   X,
@@ -40,6 +41,7 @@ import {
 } from "@/lib/mis";
 import { useAuth } from "@/lib/useAuth";
 import { MobileRegister } from "@/components/MobileRegister";
+import { RegisterMarkCell } from "@/components/RegisterMarkCell";
 import { codeAssignmentsQuery } from "@/lib/studentCodes";
 import { esc, printDocument } from "@/lib/printDoc";
 
@@ -81,6 +83,7 @@ function RegisterPage() {
   const [date, setDate] = useState(today());
   const [activePeriod, setActivePeriod] = useState(1);
   const [projector, setProjector] = useState(false);
+  const [projectorSearch, setProjectorSearch] = useState("");
   const [selected, setSelected] = useState<Student | null>(null);
   const [activeStudentId, setActiveStudentId] = useState<string | null>(null);
   const [marks, setMarks] = useState<MarkMap>({});
@@ -161,6 +164,11 @@ function RegisterPage() {
     const m = marks[key(s.id, activePeriod)];
     return m && ["/", "\\", "L"].includes(m.code);
   }).length;
+  const projectorRows = (roster.data ?? []).filter((s) => `${s.first_name} ${s.last_name}`.toLowerCase().includes(projectorSearch.trim().toLowerCase()));
+  const periodMark = (s: Student) => marks[key(s.id, activePeriod)]?.code;
+  const attendedCount = (roster.data ?? []).filter((s) => ["/", "\\"].includes(periodMark(s) ?? "")).length;
+  const lateCount = (roster.data ?? []).filter((s) => periodMark(s) === "L").length;
+  const otherCount = (roster.data ?? []).filter((s) => { const code = periodMark(s); return code && !["/", "\\", "L"].includes(code); }).length;
 
   const setMark = (studentId: string, period: number, code: string | undefined) => {
     if (isLocked(period)) {
@@ -484,9 +492,32 @@ function RegisterPage() {
         </div>
       </div>
 
-      <div className="flex flex-col gap-4 p-4 lg:flex-row lg:p-6">
+      <div className={`flex flex-col gap-4 p-4 lg:p-6 ${projector ? "" : "lg:flex-row"}`}>
         <div className="min-w-0 flex-1">
-          {roster.data?.length ? (
+          {projector && <>
+            <div className="mb-4 grid grid-cols-3 gap-3 border-b border-border pb-4">
+              <div><p className="text-xs text-muted-foreground">Present</p><p className="text-xl font-semibold text-success tabular-nums">{attendedCount}</p></div>
+              <div><p className="text-xs text-muted-foreground">Late</p><p className="text-xl font-semibold text-warning tabular-nums">{lateCount}</p></div>
+              <div><p className="text-xs text-muted-foreground">Other</p><p className="text-xl font-semibold text-destructive tabular-nums">{otherCount}</p></div>
+            </div>
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-sm font-semibold">{currentClass?.class_code} · {PERIODS.find((p) => p.num === activePeriod)?.label} · {roster.data?.length ?? 0} pupils</h2>
+              <div className="relative w-full sm:w-64"><Search className="pointer-events-none absolute left-3 top-2.5 size-4 text-muted-foreground" /><Input aria-label="Search projector register" placeholder="Search pupil names…" className="pl-9" value={projectorSearch} onChange={(e) => setProjectorSearch(e.target.value)} /></div>
+            </div>
+            {isLocked(activePeriod) && <div className="mb-3 flex items-center gap-3 text-sm text-muted-foreground">Submitted{isAdmin && <Button size="sm" variant="outline" onClick={() => unsubmit.mutate(activePeriod)} disabled={unsubmit.isPending}>Unsubmit</Button>}</div>}
+          </>}
+          {projector ? <div className="overflow-x-auto rounded-lg border border-border bg-card shadow-card">
+            <table className="mis-grid">
+              <thead><tr><th className="sticky left-0 z-10 bg-muted">Student</th><th className="bg-accent text-accent-foreground">Mark</th><th>Year</th><th>Status</th><th>Flags</th></tr></thead>
+              <tbody>{projectorRows.map((s, index) => { const code = periodMark(s); return <tr key={s.id} className={activeStudentId === s.id ? "bg-accent" : ""}>
+                <td className={`sticky left-0 font-medium ${activeStudentId === s.id ? "bg-accent text-accent-foreground" : "bg-card"}`}><Link to="/students/$studentId" params={{ studentId: s.id }} className={`whitespace-nowrap hover:underline ${detentionIds.data?.has(s.id) ? "text-destructive" : "hover:text-primary"}`}>{fullName(s)}</Link></td>
+                <td className="bg-accent/60"><RegisterMarkCell label={`Mark for ${fullName(s)} ${PERIODS.find((p) => p.num === activePeriod)?.label}`} mark={code ?? "—"} tone={code ? markTone(code) : ""} active={activeStudentId === s.id} disabled={isLocked(activePeriod)} index={index} group="projector" onFocus={() => setActiveStudentId(s.id)} choices={[...MARK_CODES.map((m) => ({ value: m.code, label: `${m.code} — ${m.label}` })), { value: "", label: "Clear mark" }]} fromKey={(typed) => typed === "Backspace" || typed === "Delete" ? "" : CODES.includes(typed.toUpperCase()) ? typed.toUpperCase() : undefined} onChange={(value) => setMark(s.id, activePeriod, value || undefined)} /></td>
+                <td className="whitespace-nowrap">{s.year_group ?? "—"}</td><td className="whitespace-nowrap">{MARK_CODES.find((m) => m.code === code)?.label ?? "Not marked"}</td>
+                <td>{(codeMap.data?.[s.id] ?? []).map((c) => <Badge key={c.id} variant="outline" title={c.label} className="mr-1 border-primary text-primary">{c.code}</Badge>)}</td>
+              </tr>; })}</tbody>
+            </table>
+            {!projectorRows.length && <p className="p-4 text-sm text-muted-foreground">No pupils match.</p>}
+          </div> : roster.data?.length ? (
             <div className="overflow-x-auto rounded-lg border border-border bg-card shadow-card">
               <table className="mis-grid">
                 <thead>
@@ -666,7 +697,7 @@ function RegisterPage() {
         </div>
 
         {/* Student detail panel */}
-        {selected && (
+        {selected && !projector && (
           <aside className="no-print w-full shrink-0 rounded-lg border border-border bg-card p-4 shadow-panel lg:w-72">
             <div className="flex items-start justify-between">
               <h2 className="text-sm font-semibold">Student detail</h2>
