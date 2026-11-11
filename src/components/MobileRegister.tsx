@@ -170,8 +170,8 @@ export function MobileRegister(p: Props) {
         <SheetContent side="bottom" className="rounded-t-xl">
           <SheetHeader><SheetTitle>Set All</SheetTitle></SheetHeader>
           <div className="grid gap-2 p-4">
-            <Button className="h-12" onClick={() => applyAll("/")}>Present (/)</Button>
-            <Button className="h-12" variant="secondary" onClick={() => applyAll("L")}>Late (L)</Button>
+            <Button className="h-12 bg-success text-success-foreground hover:bg-success/90" onClick={() => applyAll("/")}>Present (/)</Button>
+            <Button className="h-12 bg-warning text-warning-foreground hover:bg-warning/90" onClick={() => applyAll("L")}>Late (L)</Button>
             <Button className="h-12" variant="outline" onClick={() => setOtherOpen(true)}>Other</Button>
           </div>
         </SheetContent>
@@ -196,18 +196,21 @@ export function MobileRegister(p: Props) {
             <SheetTitle>{picking ? `${picking.first_name} ${picking.last_name}` : ""}</SheetTitle>
           </SheetHeader>
           <div className="grid gap-2 p-4">
-            {MARK_CODES.map((m) => (
-              <Button
-                key={m.code}
-                variant={picking && p.getMark(picking.id) === m.code ? "default" : "outline"}
-                className="h-11 justify-start"
-                onClick={() => {
-                  if (picking) p.setMark(picking.id, m.code);
-                }}
-              >
-                <span className="w-6 font-bold">{m.code}</span> {m.label}
-              </Button>
-            ))}
+            {MARK_CODES.map((m) => {
+              const selected = !!picking && p.getMark(picking.id) === m.code;
+              return (
+                <Button
+                  key={m.code}
+                  variant="outline"
+                  className={`h-11 justify-start ${selected ? `${markStyle(m.code)} border-transparent` : ""}`}
+                  onClick={() => {
+                    if (picking) p.setMark(picking.id, m.code);
+                  }}
+                >
+                  <span className="w-6 font-bold">{m.code}</span> {m.label}
+                </Button>
+              );
+            })}
             <Button
               variant="ghost"
               onClick={() => {
