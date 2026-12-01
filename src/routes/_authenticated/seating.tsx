@@ -87,6 +87,8 @@ function SeatingPage() {
   const [registerMode, setRegisterMode] = useState(false);
   const [marks, setMarks] = useState<Record<string, string>>({});
   const [selectedItem, setSelectedItem] = useState<string | null>(null);
+  // Tap a pupil, then tap a desk — works on touch screens where dragging doesn't.
+  const [pickedStudent, setPickedStudent] = useState<string | null>(null);
   const [newOpen, setNewOpen] = useState(false);
   const [newLayout, setNewLayout] = useState({ name: "", room_num: "", cols: "10", rows: "7" });
 
@@ -481,6 +483,12 @@ function SeatingPage() {
                           else if (sid) toast.error("Drop pupils onto a desk");
                         }}
                         onClick={() => {
+                          if (!registerMode && pickedStudent) {
+                            if (isSeat) seatStudent(item.id, pickedStudent);
+                            else toast.error("Drop pupils onto a desk");
+                            setPickedStudent(null);
+                            return;
+                          }
                           if (registerMode && student) cycleMark(student.id);
                           else setSelectedItem(item.id);
                         }}
@@ -611,7 +619,7 @@ function SeatingPage() {
               >
                 <h2 className="text-sm font-semibold">Unassigned students</h2>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Drag a name onto a desk to seat them. Drag a seated pupil to another desk to swap seats, or back here to unseat. Hold Alt while dragging to move the desk itself.
+                  Drag a name onto a desk to seat them, or tap a name then tap a desk. Drag a seated pupil to another desk to swap seats, or back here to unseat. Hold Alt while dragging to move the desk itself.
                 </p>
                 <div className="mt-3 space-y-1">
                   {unassigned.length === 0 && (
@@ -623,8 +631,17 @@ function SeatingPage() {
                     <div
                       key={s.id}
                       draggable
-                      onDragStart={(e) => e.dataTransfer.setData("student", s.id)}
-                      className="flex cursor-grab items-center gap-2 rounded-md border border-border bg-surface px-2 py-1.5 text-xs"
+                      onDragStart={(e) => {
+                        e.dataTransfer.effectAllowed = "move";
+                        e.dataTransfer.setData("student", s.id);
+                        e.dataTransfer.setData("text/plain", s.id);
+                      }}
+                      onClick={() => setPickedStudent((p) => (p === s.id ? null : s.id))}
+                      role="button"
+                      aria-pressed={pickedStudent === s.id}
+                      className={`flex cursor-grab select-none items-center gap-2 rounded-md border px-2 py-1.5 text-xs ${
+                        pickedStudent === s.id ? "border-primary bg-accent ring-2 ring-primary" : "border-border bg-surface"
+                      }`}
                     >
                       <User className="size-3.5 text-muted-foreground" />
                       {s.last_name}, {s.first_name}
