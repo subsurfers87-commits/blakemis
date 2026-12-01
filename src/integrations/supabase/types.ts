@@ -24,6 +24,7 @@ export type Database = {
           student_id: string
           title: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -64,6 +65,7 @@ export type Database = {
           recorded_by: string | null
           student_id: string
         }
+        ComputedFields: never
         Insert: {
           class_id?: string | null
           created_at?: string
@@ -115,6 +117,7 @@ export type Database = {
           student_id: string
           type: string
         }
+        ComputedFields: never
         Insert: {
           category?: string | null
           class_id?: string | null
@@ -160,6 +163,7 @@ export type Database = {
           id: string
           student_id: string
         }
+        ComputedFields: never
         Insert: {
           class_id: string
           id?: string
@@ -197,6 +201,7 @@ export type Database = {
           teacher_id: string | null
           year_group: string | null
         }
+        ComputedFields: never
         Insert: {
           class_code: string
           created_at?: string
@@ -221,17 +226,18 @@ export type Database = {
         Row: {
           created_at: string
           created_by: string | null
-          furniture_objects: Json
-          grid_config: Json
+          furniture_objects: NonNullable<Json>
+          grid_config: NonNullable<Json>
           id: string
           name: string
           room_num: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
-          furniture_objects?: Json
-          grid_config?: Json
+          furniture_objects?: NonNullable<Json>
+          grid_config?: NonNullable<Json>
           id?: string
           name: string
           room_num?: string | null
@@ -239,8 +245,8 @@ export type Database = {
         Update: {
           created_at?: string
           created_by?: string | null
-          furniture_objects?: Json
-          grid_config?: Json
+          furniture_objects?: NonNullable<Json>
+          grid_config?: NonNullable<Json>
           id?: string
           name?: string
           room_num?: string | null
@@ -259,6 +265,7 @@ export type Database = {
           status: string
           student_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -312,6 +319,7 @@ export type Database = {
           teacher_id: string | null
           title: string
         }
+        ComputedFields: never
         Insert: {
           attachment_url?: string | null
           class_id: string
@@ -360,6 +368,7 @@ export type Database = {
           submission_date: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           assignment_id: string
           feedback_notes?: string | null
@@ -407,6 +416,7 @@ export type Database = {
           full_name: string
           id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           department?: string | null
@@ -430,6 +440,7 @@ export type Database = {
           updated_at: string
           username: string
         }
+        ComputedFields: never
         Insert: {
           password: string
           student_id: string
@@ -461,6 +472,7 @@ export type Database = {
           submitted_at: string
           submitted_by: string | null
         }
+        ComputedFields: never
         Insert: {
           class_id: string
           date: string
@@ -496,6 +508,7 @@ export type Database = {
           layout_id: string
           student_id: string
         }
+        ComputedFields: never
         Insert: {
           class_id: string
           desk_x: number
@@ -542,6 +555,7 @@ export type Database = {
           created_at: string
           student_id: string
         }
+        ComputedFields: never
         Insert: {
           code_id: string
           created_at?: string
@@ -576,6 +590,7 @@ export type Database = {
           id: string
           label: string
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
@@ -609,6 +624,7 @@ export type Database = {
           user_id: string | null
           year_group: string | null
         }
+        ComputedFields: never
         Insert: {
           admission_num?: string | null
           created_at?: string
@@ -656,6 +672,7 @@ export type Database = {
           room: string | null
           week_type: string
         }
+        ComputedFields: never
         Insert: {
           class_id: string
           day_of_week: number
@@ -688,6 +705,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
