@@ -332,7 +332,7 @@ function RegisterPage() {
             </>
           }
         />
-        <div className="flex flex-wrap justify-center gap-5 p-6 lg:p-10">
+        <div className="grid gap-4 p-4 sm:grid-cols-2 lg:grid-cols-3 lg:p-6 xl:grid-cols-4">
           {(yearPick ? inYear : years).map((item) => {
             const isClass = typeof item !== "string";
             const label = isClass ? item.class_code : item;
@@ -344,10 +344,19 @@ function RegisterPage() {
                 key={isClass ? item.id : item}
                 type="button"
                 onClick={() => (isClass ? setClassId(item.id) : setYearPick(item))}
-                className="flex size-36 flex-col items-center justify-center gap-1 rounded-[2.5rem] border border-border bg-card p-3 text-center shadow-panel transition hover:-translate-y-1 hover:border-primary hover:shadow-lg"
+                className="group flex min-h-32 overflow-hidden rounded-md border border-border bg-card text-left shadow-card transition hover:border-primary hover:shadow-panel"
               >
-                <span className="text-xl font-bold text-primary">{label}</span>
-                <span className="text-xs text-muted-foreground">{sub}</span>
+                <span className="w-2 shrink-0 bg-primary" />
+                <span className="flex min-w-0 flex-1 flex-col justify-between p-4">
+                  <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                    {isClass ? "Class" : "Year group"}
+                  </span>
+                  <span className="truncate text-2xl font-bold text-foreground group-hover:text-primary">{label}</span>
+                  <span className="flex items-center justify-between gap-2 border-t border-border pt-2 text-sm text-muted-foreground">
+                    <span className="truncate">{sub}</span>
+                    <span className="shrink-0 font-medium text-primary">Open →</span>
+                  </span>
+                </span>
               </button>
             );
           })}

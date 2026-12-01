@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   DoorOpen,
@@ -83,7 +83,13 @@ function SeatingPage() {
   const [layoutId, setLayoutId] = useState<string | null>(null);
   const [furniture, setFurniture] = useState<FurnitureItem[]>([]);
   const [grid, setGrid] = useState({ cols: 10, rows: 7, snap: true });
-  const [seats, setSeats] = useState<Record<string, string>>({}); // furnitureId -> studentId
+  const [seats, setSeatsRaw] = useState<Record<string, string>>({}); // furnitureId -> studentId
+  const seatsDirty = useRef(false);
+  // Every change a teacher makes to who sits where is saved automatically.
+  const setSeats: typeof setSeatsRaw = (u) => {
+    seatsDirty.current = true;
+    setSeatsRaw(u);
+  };
   const [registerMode, setRegisterMode] = useState(false);
   const [marks, setMarks] = useState<Record<string, string>>({});
   const [selectedItem, setSelectedItem] = useState<string | null>(null);
@@ -136,7 +142,8 @@ function SeatingPage() {
       const desk = desks.find((f) => f.x === a.desk_x && f.y === a.desk_y);
       if (desk) next[desk.id] = a.student_id;
     }
-    setSeats(next);
+    seatsDirty.current = false;
+    setSeatsRaw(next);
   }, [assignments.data, layout]);
 
   const seatStudent = (deskId: string, studentId: string) =>
@@ -149,6 +156,31 @@ function SeatingPage() {
       if (fromDesk && occupant && occupant !== studentId) next[fromDesk] = occupant; // swap seats
       return next;
     });
+
+  useEffect(() => {
+    if (!seatsDirty.current || !layoutId || !classId) return;
+    const t = setTimeout(async () => {
+      seatsDirty.current = false;
+      const { error: delErr } = await supabase
+        .from("seating_assignments")
+        .delete()
+        .eq("layout_id", layoutId)
+        .eq("class_id", classId);
+      if (delErr) {
+        toast.error(delErr.message);
+        return;
+      }
+      const rows = Object.entries(seats).flatMap(([furnitureId, studentId]) => {
+        const desk = furniture.find((f) => f.id === furnitureId);
+        return desk ? [{ layout_id: layoutId, class_id: classId, student_id: studentId, desk_x: desk.x, desk_y: desk.y }] : [];
+      });
+      if (rows.length) {
+        const { error } = await supabase.from("seating_assignments").insert(rows);
+        if (error) toast.error(error.message);
+      }
+    }, 500);
+    return () => clearTimeout(t);
+  }, [seats, layoutId, classId, furniture]);
 
   const createLayout = useMutation({
     mutationFn: async () => {
@@ -443,8 +475,8 @@ function SeatingPage() {
                 <div
                   className="grid gap-1"
                   style={{
-                    gridTemplateColumns: `repeat(${grid.cols}, minmax(64px, 1fr))`,
-                    gridTemplateRows: `repeat(${grid.rows}, 56px)`,
+                    gridTemplateColumns: `repeat(${grid.cols}, minmax(76px, 1fr))`,
+                    gridTemplateRows: `repeat(${grid.rows}, 84px)`,
                   }}
                 >
                   {Array.from({ length: grid.cols * grid.rows }).map((_, i) => {
@@ -514,15 +546,20 @@ function SeatingPage() {
                         {isSeat ? (
                           student ? (
                             <>
-                              <span className="font-semibold">
+                              <span className="mb-1 flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground ring-2 ring-card">
+                                {mark ?? `${student.first_name[0] ?? ""}${student.last_name[0] ?? ""}`.toUpperCase()}
+                              </span>
+                              <span className="w-full truncate font-semibold">
                                 {student.first_name} {student.last_name[0]}
                               </span>
-                              {mark && <span className="text-[10px]">{mark}</span>}
                               {student.medical_notes && <span title="Medical">⚕</span>}
                               {!student.media_consent && <span title="No media consent">⦸</span>}
                             </>
                           ) : (
-                            <span className="text-muted-foreground">Empty desk</span>
+                            <>
+                              <span className="mb-1 size-8 rounded-full border-2 border-dashed border-border" />
+                              <span className="text-muted-foreground">Empty desk</span>
+                            </>
                           )
                         ) : (
                           <span className="capitalize">{item.kind.replace("_", " ")}</span>
