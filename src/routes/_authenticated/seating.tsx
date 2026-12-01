@@ -83,6 +83,7 @@ function SeatingPage() {
   const [layoutId, setLayoutId] = useState<string | null>(null);
   const [furniture, setFurniture] = useState<FurnitureItem[]>([]);
   const [grid, setGrid] = useState({ cols: 10, rows: 7, snap: true });
+  const savedRoom = useRef<string>("[]");
   const [seats, setSeatsRaw] = useState<Record<string, string>>({}); // furnitureId -> studentId
   const seatsDirty = useRef(false);
   // Every change a teacher makes to who sits where is saved automatically.
@@ -116,7 +117,10 @@ function SeatingPage() {
     if (!layout) return;
     setFurniture(layout.furniture_objects ?? []);
     setGrid(layout.grid_config ?? { cols: 10, rows: 7, snap: true });
-  }, [layout]);
+    savedRoom.current = JSON.stringify(layout.furniture_objects ?? []);
+    // Only reload the room when switching templates, so a background refresh never wipes unsaved edits.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [layout?.id]);
 
   const assignments = useQuery({
     queryKey: ["seating", layoutId, classId],
@@ -144,7 +148,8 @@ function SeatingPage() {
     }
     seatsDirty.current = false;
     setSeatsRaw(next);
-  }, [assignments.data, layout]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [assignments.data, layout?.id]);
 
   const seatStudent = (deskId: string, studentId: string) =>
     setSeats((s) => {
@@ -158,9 +163,24 @@ function SeatingPage() {
     });
 
   useEffect(() => {
-    if (!seatsDirty.current || !layoutId || !classId) return;
+    if (!layoutId || !classId) return;
+    const roomJson = JSON.stringify(furniture);
+    const roomChanged = roomJson !== savedRoom.current;
+    if (!seatsDirty.current && !roomChanged) return;
     const t = setTimeout(async () => {
       seatsDirty.current = false;
+      // Seats are matched to desks by position, so the room's desks must be saved too.
+      if (roomChanged) {
+        const { error: roomErr } = await supabase
+          .from("classroom_layouts")
+          .update({ grid_config: grid, furniture_objects: furniture })
+          .eq("id", layoutId);
+        if (roomErr) {
+          toast.error(roomErr.message);
+          return;
+        }
+        savedRoom.current = roomJson;
+      }
       const { error: delErr } = await supabase
         .from("seating_assignments")
         .delete()
@@ -180,7 +200,7 @@ function SeatingPage() {
       }
     }, 500);
     return () => clearTimeout(t);
-  }, [seats, layoutId, classId, furniture]);
+  }, [seats, layoutId, classId, furniture, grid]);
 
   const createLayout = useMutation({
     mutationFn: async () => {
