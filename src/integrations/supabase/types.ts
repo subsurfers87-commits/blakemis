@@ -549,6 +549,60 @@ export type Database = {
           },
         ]
       }
+      seating_plans: {
+        Row: {
+          cells: NonNullable<Json>
+          class_id: string
+          cols: number
+          created_at: string
+          created_by: string | null
+          front_at_top: boolean
+          id: string
+          name: string
+          rows: number
+          rules: NonNullable<Json>
+          seats: NonNullable<Json>
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          cells?: NonNullable<Json>
+          class_id: string
+          cols?: number
+          created_at?: string
+          created_by?: string | null
+          front_at_top?: boolean
+          id?: string
+          name?: string
+          rows?: number
+          rules?: NonNullable<Json>
+          seats?: NonNullable<Json>
+          updated_at?: string
+        }
+        Update: {
+          cells?: NonNullable<Json>
+          class_id?: string
+          cols?: number
+          created_at?: string
+          created_by?: string | null
+          front_at_top?: boolean
+          id?: string
+          name?: string
+          rows?: number
+          rules?: NonNullable<Json>
+          seats?: NonNullable<Json>
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "seating_plans_class_id_fkey"
+            columns: ["class_id"]
+            isOneToOne: false
+            referencedRelation: "classes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       student_code_assignments: {
         Row: {
           code_id: string
