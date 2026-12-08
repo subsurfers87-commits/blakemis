@@ -23,7 +23,7 @@ describe("seating plan rules", () => {
     const ps = [pupil("a", "A"), pupil("b", "B"), pupil("c", "C")];
     const { seats, unmet } = autoArrange(ps, cells, [{ id: "r", type: "apart", students: ["a", "b"] }], "az");
     const where = Object.fromEntries(Object.entries(seats).map(([k, v]) => [v, k]));
-    assert.equal(adjacent(where.a!, where.b!), false);
+    assert.equal(adjacent(where["a"]!, where["b"]!), false);
     assert.deepEqual(unmet, []);
   });
   test("front-row rule puts the pupil in the front row", () => {
