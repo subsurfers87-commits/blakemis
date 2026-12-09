@@ -43,7 +43,7 @@ export function StudentActionSheet({
   period: number;
   codes: StudentCode[];
   points: { pos: number; neg: number };
-  mark?: string;
+  mark?: string | undefined;
   userId: string | null;
   onClose: () => void;
   onLogged: (studentIds: string[], points: number) => void;
