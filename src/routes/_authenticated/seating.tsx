@@ -1,763 +1,327 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import {
-  DoorOpen,
-  LayoutGrid,
-  Plus,
-  PresentationIcon,
-  RotateCw,
-  Save,
-  Shuffle,
-  Trash2,
-  User,
-  Users,
-} from "lucide-react";
+import { ArrowUpDown, Eraser, LayoutGrid, Minus, Plus, Printer, Search, Shuffle, Trash2, Wand2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { EmptyState, PageHeader } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import {
-  classRosterQuery,
-  classesQuery,
-  layoutsQuery,
-  markTone,
-  today,
-  type FurnitureItem,
-  type Student,
-} from "@/lib/mis";
+import { classRosterQuery, classesQuery, markTone, PERIODS, today, type Student } from "@/lib/mis";
+import { codeAssignmentsQuery } from "@/lib/studentCodes";
 import { useAuth } from "@/lib/useAuth";
+import {
+  autoArrange, buildTemplate, key, quickFill, reconcileSeats, RULE_LABELS, seatPupil, TEMPLATES, unmetRules,
+  type ArrangeMode, type Cell, type CellKind, type Seats, type SeatingRule, type TemplateName,
+} from "@/lib/seatingEngine";
+import { StudentActionSheet } from "@/components/seating/StudentActionSheet";
 
 export const Route = createFileRoute("/_authenticated/seating")({
   head: () => ({
     meta: [
       { title: "Seating plans — BlakeMIS" },
-      { name: "description", content: "Design classroom layouts and take a register from the seating plan." },
-      { property: "og:title", content: "Seating plans — BlakeMIS" },
-      {
-        property: "og:description",
-        content: "Design classroom layouts and take a register from the seating plan.",
-      },
+      { name: "description", content: "Build seating plans for each class and run live lessons from them." },
       { name: "robots", content: "noindex" },
     ],
   }),
   component: SeatingPage,
 });
 
-const PALETTE: { kind: FurnitureItem["kind"]; label: string; w: number; h: number }[] = [
-  { kind: "student_desk", label: "Student desk", w: 1, h: 1 },
-  { kind: "paired_desk", label: "Paired desks", w: 2, h: 1 },
-  { kind: "teacher_desk", label: "Teacher desk", w: 2, h: 1 },
-  { kind: "whiteboard", label: "Whiteboard", w: 3, h: 1 },
-  { kind: "door", label: "Door", w: 1, h: 1 },
-  { kind: "window", label: "Window", w: 2, h: 1 },
+type Plan = { id: string; class_id: string; name: string; cols: number; rows: number; cells: Cell[]; seats: Seats; rules: SeatingRule[]; front_at_top: boolean };
+type Tool = CellKind | "erase";
+const TOOLS: { id: Tool; label: string }[] = [
+  { id: "desk", label: "Desk" }, { id: "teacher", label: "Teacher" }, { id: "board", label: "Board" }, { id: "door", label: "Door" }, { id: "erase", label: "Erase" },
 ];
-
-const SEAT_KINDS: FurnitureItem["kind"][] = ["student_desk", "paired_desk"];
-const REGISTER_CYCLE = ["/", "L", "N"];
-
-function uid() {
-  return Math.random().toString(36).slice(2, 10);
-}
+const ARRANGE: { id: ArrangeMode; label: string }[] = [
+  { id: "az", label: "A–Z by surname" }, { id: "za", label: "Z–A by surname" }, { id: "boygirl", label: "Boy / girl" },
+  { id: "mixed", label: "Mixed (behaviour points)" }, { id: "smart", label: "Smart shuffle" },
+];
+const initials = (s: Student) => `${s.first_name[0] ?? ""}${s.last_name[0] ?? ""}`.toUpperCase();
 
 function SeatingPage() {
   const qc = useQueryClient();
   const { user } = useAuth();
   const classes = useQuery(classesQuery);
-  const layouts = useQuery(layoutsQuery);
-
+  const codes = useQuery(codeAssignmentsQuery);
   const [classId, setClassId] = useState<string | null>(null);
-  const [layoutId, setLayoutId] = useState<string | null>(null);
-  const [furniture, setFurniture] = useState<FurnitureItem[]>([]);
-  const [grid, setGrid] = useState({ cols: 10, rows: 7, snap: true });
-  const savedRoom = useRef<string>("[]");
-  const [seats, setSeatsRaw] = useState<Record<string, string>>({}); // furnitureId -> studentId
-  const seatsDirty = useRef(false);
-  // Every change a teacher makes to who sits where is saved automatically.
-  const setSeats: typeof setSeatsRaw = (u) => {
-    seatsDirty.current = true;
-    setSeatsRaw(u);
-  };
-  const [registerMode, setRegisterMode] = useState(false);
-  const [marks, setMarks] = useState<Record<string, string>>({});
-  const [selectedItem, setSelectedItem] = useState<string | null>(null);
-  // Tap a pupil, then tap a desk — works on touch screens where dragging doesn't.
-  const [pickedStudent, setPickedStudent] = useState<string | null>(null);
+  const [planId, setPlanId] = useState<string | null>(null);
+  const [plan, setPlanRaw] = useState<Plan | null>(null);
+  const dirty = useRef(false);
+  const setPlan = (fn: (p: Plan) => Plan) => { dirty.current = true; setPlanRaw((p) => (p ? fn(p) : p)); };
+  const [mode, setMode] = useState<"edit" | "live">("edit");
+  const [tool, setTool] = useState<Tool>("desk");
+  const [picked, setPicked] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
+  const [highlight, setHighlight] = useState<string>("none");
+  const [period, setPeriod] = useState(1);
+  const [action, setAction] = useState<Student | null>(null);
   const [newOpen, setNewOpen] = useState(false);
-  const [newLayout, setNewLayout] = useState({ name: "", room_num: "", cols: "10", rows: "7" });
+  const [newPlan, setNewPlan] = useState<{ name: string; template: TemplateName }>({ name: "Default Layout", template: "rows" });
+  const [rulesOpen, setRulesOpen] = useState(false);
+  const [rule, setRule] = useState<{ type: SeatingRule["type"]; a: string; b: string }>({ type: "apart", a: "", b: "" });
 
+  useEffect(() => { const f = classes.data?.[0]; if (!classId && f) setClassId(f.id); }, [classes.data, classId]);
   const roster = useQuery(classRosterQuery(classId));
-  const layout = layouts.data?.find((l) => l.id === layoutId) ?? null;
+  const pupils = roster.data ?? [];
 
-  useEffect(() => {
-    const first = classes.data?.[0];
-    if (!classId && first) setClassId(first.id);
-  }, [classes.data, classId]);
-
-  useEffect(() => {
-    const first = layouts.data?.[0];
-    if (!layoutId && first) setLayoutId(first.id);
-  }, [layouts.data, layoutId]);
-
-
-  useEffect(() => {
-    if (!layout) return;
-    setFurniture(layout.furniture_objects ?? []);
-    setGrid(layout.grid_config ?? { cols: 10, rows: 7, snap: true });
-    savedRoom.current = JSON.stringify(layout.furniture_objects ?? []);
-    // Only reload the room when switching templates, so a background refresh never wipes unsaved edits.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [layout?.id]);
-
-  const assignments = useQuery({
-    queryKey: ["seating", layoutId, classId],
-    enabled: !!layoutId && !!classId,
+  const plans = useQuery({
+    queryKey: ["seating-plans", classId], enabled: !!classId,
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("seating_assignments")
-        .select("student_id,desk_x,desk_y")
-        .eq("layout_id", layoutId!)
-        .eq("class_id", classId!);
+      const { data, error } = await supabase.from("seating_plans").select("*").eq("class_id", classId!).order("created_at");
       if (error) throw error;
-      return data ?? [];
+      return (data ?? []) as unknown as Plan[];
     },
   });
-
-  // Map saved seats onto desks only when the saved data or template changes,
-  // so moving a desk keeps its pupil instead of wiping the plan.
   useEffect(() => {
-    if (!assignments.data || !layout) return;
-    const desks = (layout.furniture_objects ?? []).filter((f) => SEAT_KINDS.includes(f.kind));
-    const next: Record<string, string> = {};
-    for (const a of assignments.data) {
-      const desk = desks.find((f) => f.x === a.desk_x && f.y === a.desk_y);
-      if (desk) next[desk.id] = a.student_id;
-    }
-    seatsDirty.current = false;
-    setSeatsRaw(next);
+    const list = plans.data; if (!list) return;
+    if (!planId || !list.some((p) => p.id === planId)) setPlanId(list[0]?.id ?? null);
+  }, [plans.data, planId]);
+  // Load a plan only when switching, so background refreshes never wipe edits.
+  useEffect(() => {
+    const p = plans.data?.find((x) => x.id === planId) ?? null;
+    dirty.current = false; setPlanRaw(p);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [assignments.data, layout?.id]);
-
-  const seatStudent = (deskId: string, studentId: string) =>
-    setSeats((s) => {
-      const next = { ...s };
-      const fromDesk = Object.entries(next).find(([, v]) => v === studentId)?.[0];
-      const occupant = next[deskId];
-      if (fromDesk) delete next[fromDesk];
-      next[deskId] = studentId;
-      if (fromDesk && occupant && occupant !== studentId) next[fromDesk] = occupant; // swap seats
-      return next;
-    });
-
+  }, [planId, !!plans.data]);
+  // Drop seats for pupils who left the class.
   useEffect(() => {
-    if (!layoutId || !classId) return;
-    const roomJson = JSON.stringify(furniture);
-    const roomChanged = roomJson !== savedRoom.current;
-    if (!seatsDirty.current && !roomChanged) return;
+    if (!plan || !roster.data) return;
+    const clean = reconcileSeats(plan.seats, plan.cells, roster.data.map((s) => s.id));
+    if (Object.keys(clean).length !== Object.keys(plan.seats).length) setPlan((p) => ({ ...p, seats: clean }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [roster.data, plan?.id]);
+
+  // Autosave every change.
+  useEffect(() => {
+    if (!plan || !dirty.current) return;
     const t = setTimeout(async () => {
-      seatsDirty.current = false;
-      // Seats are matched to desks by position, so the room's desks must be saved too.
-      if (roomChanged) {
-        const { error: roomErr } = await supabase
-          .from("classroom_layouts")
-          .update({ grid_config: grid, furniture_objects: furniture })
-          .eq("id", layoutId);
-        if (roomErr) {
-          toast.error(roomErr.message);
-          return;
-        }
-        savedRoom.current = roomJson;
-      }
-      const { error: delErr } = await supabase
-        .from("seating_assignments")
-        .delete()
-        .eq("layout_id", layoutId)
-        .eq("class_id", classId);
-      if (delErr) {
-        toast.error(delErr.message);
-        return;
-      }
-      const rows = Object.entries(seats).flatMap(([furnitureId, studentId]) => {
-        const desk = furniture.find((f) => f.id === furnitureId);
-        return desk ? [{ layout_id: layoutId, class_id: classId, student_id: studentId, desk_x: desk.x, desk_y: desk.y }] : [];
-      });
-      if (rows.length) {
-        const { error } = await supabase.from("seating_assignments").insert(rows);
-        if (error) toast.error(error.message);
-      }
+      dirty.current = false;
+      const { error } = await supabase.from("seating_plans").update({
+        name: plan.name, cols: plan.cols, rows: plan.rows, cells: plan.cells, seats: plan.seats, rules: plan.rules, front_at_top: plan.front_at_top, updated_at: new Date().toISOString(),
+      } as never).eq("id", plan.id);
+      if (error) toast.error(error.message);
+      else qc.setQueryData<Plan[]>(["seating-plans", classId], (l) => l?.map((x) => (x.id === plan.id ? plan : x)));
     }, 500);
     return () => clearTimeout(t);
-  }, [seats, layoutId, classId, furniture, grid]);
+  }, [plan, classId, qc]);
 
-  const createLayout = useMutation({
+  const marks = useQuery({
+    queryKey: ["attendance", "seat", classId, period], enabled: !!classId,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("attendance_records").select("student_id,mark_code").eq("class_id", classId!).eq("date", today()).eq("period", period);
+      if (error) throw error;
+      return Object.fromEntries((data ?? []).map((r) => [r.student_id, r.mark_code])) as Record<string, string>;
+    },
+  });
+  const behaviour = useQuery({
+    queryKey: ["seat-behaviour", classId], enabled: !!classId,
+    queryFn: async () => {
+      const ids = pupils.map((s) => s.id);
+      if (!ids.length) return {} as Record<string, { pos: number; neg: number }>;
+      const { data, error } = await supabase.from("behaviour_events").select("student_id,points").in("student_id", ids);
+      if (error) throw error;
+      const m: Record<string, { pos: number; neg: number }> = {};
+      for (const r of data ?? []) { const e = (m[r.student_id] ??= { pos: 0, neg: 0 }); if (r.points > 0) e.pos += r.points; else e.neg += -r.points; }
+      return m;
+    },
+  });
+
+  const createPlan = useMutation({
     mutationFn: async () => {
-      const { error } = await supabase.from("classroom_layouts").insert({
-        name: newLayout.name,
-        room_num: newLayout.room_num || null,
-        grid_config: { cols: Number(newLayout.cols), rows: Number(newLayout.rows), snap: true },
-        furniture_objects: [],
-        created_by: user?.id ?? null,
-      });
+      const cols = 9, rows = 7;
+      const { data, error } = await supabase.from("seating_plans").insert({
+        class_id: classId!, name: newPlan.name || "Untitled", cols, rows, cells: buildTemplate(newPlan.template, cols, rows), seats: {}, rules: [], created_by: user?.id ?? null,
+      } as never).select("id").single();
       if (error) throw error;
+      return (data as { id: string }).id;
     },
-    onSuccess: () => {
-      toast.success("Room template created");
-      setNewOpen(false);
-      setNewLayout({ name: "", room_num: "", cols: "10", rows: "7" });
-      qc.invalidateQueries({ queryKey: ["layouts"] });
-    },
+    onSuccess: async (id) => { await qc.invalidateQueries({ queryKey: ["seating-plans", classId] }); setPlanId(id); setNewOpen(false); toast.success("Seating plan created"); },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const deletePlan = useMutation({
+    mutationFn: async () => { const { error } = await supabase.from("seating_plans").delete().eq("id", planId!); if (error) throw error; },
+    onSuccess: () => { setPlanId(null); qc.invalidateQueries({ queryKey: ["seating-plans", classId] }); toast.success("Plan deleted"); },
     onError: (e: Error) => toast.error(e.message),
   });
 
-  const saveLayout = useMutation({
-    mutationFn: async () => {
-      if (!layoutId) return;
-      const { error } = await supabase
-        .from("classroom_layouts")
-        .update({ grid_config: grid, furniture_objects: furniture })
-        .eq("id", layoutId);
-      if (error) throw error;
+  const byId = useMemo(() => new Map(pupils.map((s) => [s.id, s])), [pupils]);
+  const name = (id: string) => { const s = byId.get(id); return s ? `${s.first_name} ${s.last_name}` : "Unknown"; };
+  const seatedIds = new Set(Object.values(plan?.seats ?? {}));
+  const unassigned = pupils.filter((s) => !seatedIds.has(s.id) && `${s.first_name} ${s.last_name}`.toLowerCase().includes(search.toLowerCase()));
+  const unmet = plan ? unmetRules(plan.seats, plan.rules, plan.cells, name) : [];
+  const allCodes = useMemo(() => { const m = new Map<string, string>(); for (const l of Object.values(codes.data ?? {})) for (const c of l) m.set(c.code, c.label); return [...m]; }, [codes.data]);
 
-      if (classId) {
-        const { error: delErr } = await supabase
-          .from("seating_assignments")
-          .delete()
-          .eq("layout_id", layoutId)
-          .eq("class_id", classId);
-        if (delErr) throw delErr;
-        const rows = Object.entries(seats)
-          .map(([furnitureId, studentId]) => {
-            const desk = furniture.find((f) => f.id === furnitureId);
-            if (!desk) return null;
-            return { layout_id: layoutId, class_id: classId, student_id: studentId, desk_x: desk.x, desk_y: desk.y };
-          })
-          .filter(Boolean) as { layout_id: string; class_id: string; student_id: string; desk_x: number; desk_y: number }[];
-        if (rows.length) {
-          const { error: insErr } = await supabase.from("seating_assignments").insert(rows);
-          if (insErr) throw insErr;
-        }
-      }
-    },
-    onSuccess: () => {
-      toast.success("Seating plan saved");
-      qc.invalidateQueries({ queryKey: ["layouts"] });
-      qc.invalidateQueries({ queryKey: ["seating", layoutId, classId] });
-    },
-    onError: (e: Error) => toast.error(e.message),
+  const seat = (deskKey: string, sid: string) => setPlan((p) => ({ ...p, seats: seatPupil(p.seats, deskKey, sid) }));
+  const unseat = (sid: string) => setPlan((p) => ({ ...p, seats: Object.fromEntries(Object.entries(p.seats).filter(([, v]) => v !== sid)) }));
+
+  const paint = (x: number, y: number) => setPlan((p) => {
+    const k = key(x, y);
+    const cells = p.cells.filter((c) => !(c.x === x && c.y === y));
+    const seats = { ...p.seats }; delete seats[k];
+    if (tool !== "erase") cells.push({ x, y, kind: tool });
+    return { ...p, cells, seats };
   });
-
-  const saveRegister = useMutation({
-    mutationFn: async () => {
-      const rows = Object.entries(marks).map(([studentId, code]) => ({
-        student_id: studentId,
-        class_id: classId,
-        date: today(),
-        period: 1,
-        mark_code: code,
-        late_minutes: code === "L" ? 5 : 0,
-        recorded_by: user?.id ?? null,
-      }));
-      if (!rows.length) return;
-      const { error } = await supabase
-        .from("attendance_records")
-        .upsert(rows, { onConflict: "student_id,date,period" });
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      toast.success("Attendance saved from seating plan");
-      qc.invalidateQueries({ queryKey: ["attendance"] });
-    },
-    onError: (e: Error) => toast.error(e.message),
+  const resize = (dc: number, dr: number) => setPlan((p) => {
+    const cols = Math.min(16, Math.max(3, p.cols + dc)), rows = Math.min(14, Math.max(3, p.rows + dr));
+    const cells = p.cells.filter((c) => c.x < cols && c.y < rows);
+    return { ...p, cols, rows, cells, seats: reconcileSeats(p.seats, cells, pupils.map((s) => s.id)) };
   });
-
-  const logBehaviour = useMutation({
-    mutationFn: async ({ studentId, type }: { studentId: string; type: "Positive" | "Negative" }) => {
-      const { error } = await supabase.from("behaviour_events").insert({
-        student_id: studentId,
-        class_id: classId,
-        type,
-        points: type === "Positive" ? 1 : -1,
-        category: type === "Positive" ? "Praise point" : "Classroom incident",
-        logged_by: user?.id ?? null,
-      });
-      if (error) throw error;
-    },
-    onSuccess: (_d, v) => toast.success(`${v.type} point logged`),
-    onError: (e: Error) => toast.error(e.message),
-  });
-
-  const addFurniture = (kind: FurnitureItem["kind"]) => {
-    const spec = PALETTE.find((p) => p.kind === kind)!;
-    const occupied = new Set(furniture.map((f) => `${f.x},${f.y}`));
-    let placed: { x: number; y: number } | null = null;
-    for (let y = 0; y < grid.rows && !placed; y++) {
-      for (let x = 0; x + spec.w <= grid.cols; x++) {
-        if (!occupied.has(`${x},${y}`)) {
-          placed = { x, y };
-          break;
-        }
-      }
-    }
-    if (!placed) {
-      toast.error("No free space — make the room bigger");
-      return;
-    }
-    setFurniture((f) => [
-      ...f,
-      { id: uid(), kind, x: placed!.x, y: placed!.y, w: spec.w, h: spec.h, rotation: 0 },
-    ]);
+  const arrange = (m: ArrangeMode) => {
+    if (!plan) return;
+    const res = autoArrange(pupils.map((s) => ({ ...s, score: (behaviour.data?.[s.id]?.pos ?? 0) - (behaviour.data?.[s.id]?.neg ?? 0) })), plan.cells, plan.rules, m);
+    setPlan((p) => ({ ...p, seats: res.seats }));
+    if (res.unmet.length) toast.warning(`Arranged, but ${res.unmet.length} rule(s) couldn't be met`); else toast.success("Pupils arranged");
   };
 
-  const seatDesks = furniture.filter((f) => SEAT_KINDS.includes(f.kind));
-  const unassigned = (roster.data ?? []).filter((s) => !Object.values(seats).includes(s.id));
-
-  const autoArrange = (mode: "alpha" | "alternate" | "random") => {
-    const list = [...(roster.data ?? [])];
-    if (mode === "alpha") list.sort((a, b) => a.last_name.localeCompare(b.last_name));
-    if (mode === "random") list.sort(() => Math.random() - 0.5);
-    if (mode === "alternate") {
-      const boys = list.filter((s) => (s.gender ?? "").toLowerCase().startsWith("m"));
-      const girls = list.filter((s) => !(s.gender ?? "").toLowerCase().startsWith("m"));
-      list.length = 0;
-      const max = Math.max(boys.length, girls.length);
-      for (let i = 0; i < max; i++) {
-        const b = boys[i];
-        const g = girls[i];
-        if (b) list.push(b);
-        if (g) list.push(g);
-      }
-    }
-    const desks = [...seatDesks].sort((a, b) => a.y - b.y || a.x - b.x);
-    const next: Record<string, string> = {};
-    desks.forEach((d, i) => {
-      const s = list[i];
-      if (s) next[d.id] = s.id;
-    });
-
-    setSeats(next);
-    toast.success("Students arranged — remember to save");
+  const onCellClick = (x: number, y: number, cell?: Cell) => {
+    const k = key(x, y); const sid = plan?.seats[k];
+    if (mode === "live") { if (sid) setAction(byId.get(sid) ?? null); return; }
+    if (picked) { if (cell?.kind === "desk") seat(k, picked); else toast.error("Choose a desk"); setPicked(null); return; }
+    if (sid) { setPicked(sid); return; }
+    paint(x, y);
   };
-
-  const onCellDrop = (x: number, y: number, e: React.DragEvent) => {
+  const onDrop = (x: number, y: number, e: React.DragEvent) => {
     e.preventDefault();
-    const furnitureId = e.dataTransfer.getData("furniture");
-    if (furnitureId) {
-      setFurniture((f) => f.map((item) => (item.id === furnitureId ? { ...item, x, y } : item)));
-      return;
-    }
-    const studentId = e.dataTransfer.getData("student");
-    if (studentId) {
-      const desk = seatDesks.find(
-        (d) => x >= d.x && x < d.x + d.w && y >= d.y && y < d.y + d.h,
-      );
-      if (!desk) {
-        toast.error("Drop pupils onto a desk");
-        return;
-      }
-      seatStudent(desk.id, studentId);
-    }
+    const sid = e.dataTransfer.getData("student"); if (!sid) return;
+    if (plan?.cells.some((c) => c.x === x && c.y === y && c.kind === "desk")) seat(key(x, y), sid); else toast.error("Drop pupils onto a desk");
   };
 
-  const studentById = (id?: string) => (roster.data ?? []).find((s) => s.id === id);
+  if (!classes.data?.length) return (<><PageHeader title="Seating plans" /><div className="p-4 lg:p-6"><EmptyState icon={LayoutGrid} title="No classes to seat yet" description="Create a class and enrol pupils first." actions={<Button asChild><Link to="/classes">Create a class</Link></Button>} /></div></>);
 
-  const cycleMark = (studentId: string) => {
-    setMarks((m) => {
-      const cur = m[studentId];
-      const i = cur ? REGISTER_CYCLE.indexOf(cur) : -1;
-      const next = { ...m };
-      if (i === REGISTER_CYCLE.length - 1) delete next[studentId];
-      else next[studentId] = REGISTER_CYCLE[i + 1] ?? REGISTER_CYCLE[0]!;
-
-      return next;
-    });
-  };
-
-  if (!classes.data?.length) {
-    return (
-      <>
-        <PageHeader title="Seating plans" />
-        <div className="p-4 lg:p-6">
-          <EmptyState
-            icon={LayoutGrid}
-            title="No classes to seat yet"
-            description="Create a class and enrol students, then design a room layout for it."
-            actions={
-              <Button asChild>
-                <Link to="/classes">Create a class</Link>
-              </Button>
-            }
-          />
-        </div>
-      </>
-    );
-  }
+  const ys = plan ? Array.from({ length: plan.rows }, (_, i) => (plan.front_at_top ? i : plan.rows - 1 - i)) : [];
+  const xs = plan ? Array.from({ length: plan.cols }, (_, i) => (plan.front_at_top ? i : plan.cols - 1 - i)) : [];
 
   return (
     <>
-      <PageHeader
-        title="Seating plan builder"
-        subtitle="Drag furniture and students, then take a register from the plan"
-        actions={
-          <>
-            <Select value={classId ?? ""} onValueChange={setClassId}>
-              <SelectTrigger className="w-44">
-                <SelectValue placeholder="Class" />
-              </SelectTrigger>
-              <SelectContent>
-                {classes.data.map((c) => (
-                  <SelectItem key={c.id} value={c.id}>
-                    {c.class_code}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Select value={layoutId ?? ""} onValueChange={setLayoutId}>
-              <SelectTrigger className="w-48">
-                <SelectValue placeholder="Room template" />
-              </SelectTrigger>
-              <SelectContent>
-                {(layouts.data ?? []).map((l) => (
-                  <SelectItem key={l.id} value={l.id}>
-                    {l.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Button variant="outline" onClick={() => setNewOpen(true)}>
-              <Plus className="size-4" /> New template
-            </Button>
-            <Button onClick={() => saveLayout.mutate()} disabled={!layoutId || saveLayout.isPending}>
-              <Save className="size-4" /> Save plan
-            </Button>
-          </>
-        }
-      />
+      <PageHeader title="Seating plans" subtitle={plan ? `${seatedIds.size}/${pupils.length} pupils seated` : "Choose or create a plan"}
+        actions={<>
+          <Select value={classId ?? ""} onValueChange={(v) => { setClassId(v); setPlanId(null); }}>
+            <SelectTrigger className="w-36"><SelectValue placeholder="Class" /></SelectTrigger>
+            <SelectContent>{classes.data.map((c) => <SelectItem key={c.id} value={c.id}>{c.class_code}</SelectItem>)}</SelectContent>
+          </Select>
+          <Select value={planId ?? ""} onValueChange={setPlanId}>
+            <SelectTrigger className="w-44"><SelectValue placeholder="Plan" /></SelectTrigger>
+            <SelectContent>{(plans.data ?? []).map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent>
+          </Select>
+          <Button variant="outline" onClick={() => setNewOpen(true)}><Plus className="size-4" /> New plan</Button>
+        </>} />
 
-      <div className="p-4 lg:p-6">
-        {!layouts.data?.length ? (
-          <EmptyState
-            icon={LayoutGrid}
-            title="No room templates yet"
-            description="Create a room template (for example “Room 12 — Rows”) and start placing desks."
-            actions={<Button onClick={() => setNewOpen(true)}>Create room template</Button>}
-          />
+      <div className="seating-print p-4 lg:p-6">
+        {!plan ? (
+          <EmptyState icon={LayoutGrid} title="No seating plan for this class" description="Create a plan from a room template such as rows, horseshoe or grouped tables." actions={<Button onClick={() => setNewOpen(true)}>Create seating plan</Button>} />
         ) : (
-          <div className="grid gap-4 lg:grid-cols-[1fr_260px]">
+          <div className="grid gap-4 lg:grid-cols-[1fr_280px]">
             <div className="space-y-3">
-              <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card p-3 shadow-card">
-                {PALETTE.map((p) => (
-                  <Button key={p.kind} size="sm" variant="outline" onClick={() => addFurniture(p.kind)}>
-                    <Plus className="size-3.5" /> {p.label}
-                  </Button>
-                ))}
-                <div className="ml-auto flex items-center gap-2 text-xs">
-                  <Label className="text-xs">Cols</Label>
-                  <Input
-                    type="number"
-                    min={4}
-                    max={20}
-                    className="h-8 w-16"
-                    value={grid.cols}
-                    onChange={(e) => setGrid((g) => ({ ...g, cols: Number(e.target.value) || 10 }))}
-                  />
-                  <Label className="text-xs">Rows</Label>
-                  <Input
-                    type="number"
-                    min={3}
-                    max={20}
-                    className="h-8 w-16"
-                    value={grid.rows}
-                    onChange={(e) => setGrid((g) => ({ ...g, rows: Number(e.target.value) || 7 }))}
-                  />
-                  <label className="ml-2 flex items-center gap-2">
-                    <Switch checked={registerMode} onCheckedChange={setRegisterMode} /> Register mode
-                  </label>
+              <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card p-3 shadow-card print:hidden">
+                <div className="flex rounded-md border border-border p-0.5">
+                  {(["edit", "live"] as const).map((m) => <Button key={m} size="sm" variant={mode === m ? "default" : "ghost"} onClick={() => { setMode(m); setPicked(null); }}>{m === "edit" ? "Edit layout" : "Live lesson"}</Button>)}
+                </div>
+                {mode === "edit" ? <>
+                  {TOOLS.map((t) => <Button key={t.id} size="sm" variant={tool === t.id ? "secondary" : "outline"} onClick={() => setTool(t.id)}>{t.id === "erase" && <Eraser className="size-3.5" />}{t.label}</Button>)}
+                  <span className="ml-1 text-xs text-muted-foreground">Cols</span>
+                  <Button size="icon" variant="outline" className="size-7" aria-label="Remove column" onClick={() => resize(-1, 0)}><Minus className="size-3" /></Button>
+                  <Button size="icon" variant="outline" className="size-7" aria-label="Add column" onClick={() => resize(1, 0)}><Plus className="size-3" /></Button>
+                  <span className="text-xs text-muted-foreground">Rows</span>
+                  <Button size="icon" variant="outline" className="size-7" aria-label="Remove row" onClick={() => resize(0, -1)}><Minus className="size-3" /></Button>
+                  <Button size="icon" variant="outline" className="size-7" aria-label="Add row" onClick={() => resize(0, 1)}><Plus className="size-3" /></Button>
+                </> : <>
+                  <Select value={String(period)} onValueChange={(v) => setPeriod(Number(v))}>
+                    <SelectTrigger className="h-8 w-28"><SelectValue /></SelectTrigger>
+                    <SelectContent>{PERIODS.map((p) => <SelectItem key={p.num} value={String(p.num)}>{p.label}</SelectItem>)}</SelectContent>
+                  </Select>
+                  <Select value={highlight} onValueChange={setHighlight}>
+                    <SelectTrigger className="h-8 w-44"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">No highlight</SelectItem>
+                      <SelectItem value="behaviour">Behaviour points</SelectItem>
+                      {allCodes.map(([c, l]) => <SelectItem key={c} value={`code:${c}`}>{c} — {l}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </>}
+                <div className="ml-auto flex flex-wrap gap-2">
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild><Button size="sm"><Wand2 className="size-4" /> Auto-arrange</Button></DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">{ARRANGE.map((a) => <DropdownMenuItem key={a.id} onSelect={() => arrange(a.id)}>{a.label}</DropdownMenuItem>)}</DropdownMenuContent>
+                  </DropdownMenu>
+                  <Button size="sm" variant="outline" onClick={() => setRulesOpen(true)}>Rules ({plan.rules.length})</Button>
+                  <Button size="sm" variant="outline" onClick={() => setPlan((p) => ({ ...p, front_at_top: !p.front_at_top }))}><ArrowUpDown className="size-4" /> Flip</Button>
+                  <Button size="sm" variant="outline" onClick={() => window.print()}><Printer className="size-4" /> Print</Button>
                 </div>
               </div>
 
-              <div
-                className="overflow-x-auto rounded-lg border border-border bg-card p-3 shadow-card"
-                onDragOver={(e) => e.preventDefault()}
-              >
-                <div
-                  className="grid gap-1"
-                  style={{
-                    gridTemplateColumns: `repeat(${grid.cols}, minmax(76px, 1fr))`,
-                    gridTemplateRows: `repeat(${grid.rows}, 84px)`,
-                  }}
-                >
-                  {Array.from({ length: grid.cols * grid.rows }).map((_, i) => {
-                    const x = i % grid.cols;
-                    const y = Math.floor(i / grid.cols);
+              <div className="overflow-x-auto rounded-lg border border-border bg-card p-3 shadow-card">
+                <p className="mb-2 text-center text-xs font-semibold uppercase tracking-wide text-muted-foreground">{plan.front_at_top ? "Front of room" : "Back of room"}</p>
+                <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${plan.cols}, minmax(72px, 1fr))` }}>
+                  {ys.flatMap((y) => xs.map((x) => {
+                    const cell = plan.cells.find((c) => c.x === x && c.y === y);
+                    const sid = plan.seats[key(x, y)];
+                    const s = sid ? byId.get(sid) : undefined;
+                    const mark = s ? marks.data?.[s.id] : undefined;
+                    const pts = s ? behaviour.data?.[s.id] : undefined;
+                    const hl = s && highlight.startsWith("code:") && (codes.data?.[s.id] ?? []).some((c) => `code:${c.code}` === highlight);
                     return (
-                      <div
-                        key={i}
-                        onDragOver={(e) => e.preventDefault()}
-                        onDrop={(e) => onCellDrop(x, y, e)}
-                        className="rounded-sm border border-dashed border-border/60"
-                        style={{ gridColumn: x + 1, gridRow: y + 1 }}
-                      />
-                    );
-                  })}
-
-                  {furniture.map((item) => {
-                    const student = studentById(seats[item.id]);
-                    const isSeat = SEAT_KINDS.includes(item.kind);
-                    const mark = student ? marks[student.id] : undefined;
-                    return (
-                      <div
-                        key={item.id}
-                        draggable={!registerMode}
-                        onDragStart={(e) => {
-                          // Dragging a seated desk moves the pupil to another desk; Alt-drag or empty desks move furniture
-                          if (student && isSeat && !e.altKey) e.dataTransfer.setData("student", student.id);
-                          else e.dataTransfer.setData("furniture", item.id);
-                        }}
-                        onDragOver={(e) => e.preventDefault()}
-                        onDrop={(e) => {
-                          e.preventDefault();
-                          e.stopPropagation();
-                          const sid = e.dataTransfer.getData("student");
-                          if (sid && isSeat) seatStudent(item.id, sid);
-                          else if (sid) toast.error("Drop pupils onto a desk");
-                        }}
-                        onClick={() => {
-                          if (!registerMode && pickedStudent) {
-                            if (isSeat) seatStudent(item.id, pickedStudent);
-                            else toast.error("Drop pupils onto a desk");
-                            setPickedStudent(null);
-                            return;
-                          }
-                          if (registerMode && student) cycleMark(student.id);
-                          else setSelectedItem(item.id);
-                        }}
-                        className={`flex cursor-pointer flex-col items-center justify-center overflow-hidden rounded-md border px-1 text-center text-[11px] leading-tight ${
-                          selectedItem === item.id ? "ring-2 ring-ring" : ""
-                        } ${
-                          item.kind === "teacher_desk"
-                            ? "bg-sidebar text-sidebar-foreground border-sidebar"
-                            : item.kind === "whiteboard"
-                              ? "bg-muted text-muted-foreground"
-                              : item.kind === "door" || item.kind === "window"
-                                ? "bg-info/15 text-info border-info/40"
-                                : mark
-                                  ? markTone(mark)
-                                  : "bg-surface"
-                        }`}
-                        style={{
-                          gridColumn: `${item.x + 1} / span ${item.w}`,
-                          gridRow: `${item.y + 1} / span ${item.h}`,
-                          transform: item.rotation ? `rotate(${item.rotation}deg)` : undefined,
-                        }}
-                      >
-                        {isSeat ? (
-                          student ? (
-                            <>
-                              <span className="mb-1 flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground ring-2 ring-card">
-                                {mark ?? `${student.first_name[0] ?? ""}${student.last_name[0] ?? ""}`.toUpperCase()}
-                              </span>
-                              <span className="w-full truncate font-semibold">
-                                {student.first_name} {student.last_name[0]}
-                              </span>
-                              {student.medical_notes && <span title="Medical">⚕</span>}
-                              {!student.media_consent && <span title="No media consent">⦸</span>}
-                            </>
-                          ) : (
-                            <>
-                              <span className="mb-1 size-8 rounded-full border-2 border-dashed border-border" />
-                              <span className="text-muted-foreground">Empty desk</span>
-                            </>
-                          )
-                        ) : (
-                          <span className="capitalize">{item.kind.replace("_", " ")}</span>
-                        )}
+                      <div key={`${x},${y}`} role="button" tabIndex={0}
+                        onClick={() => onCellClick(x, y, cell)}
+                        onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onCellClick(x, y, cell); } }}
+                        onDragOver={(e) => e.preventDefault()} onDrop={(e) => onDrop(x, y, e)}
+                        draggable={!!s && mode === "edit"} onDragStart={(e) => s && e.dataTransfer.setData("student", s.id)}
+                        className={`flex h-20 cursor-pointer flex-col items-center justify-center overflow-hidden rounded-md border px-1 text-center text-[11px] leading-tight ${
+                          !cell ? "border-dashed border-border/50" : cell.kind === "desk" ? (mark && mode === "live" ? markTone(mark) : "border-border bg-surface") : cell.kind === "teacher" ? "border-sidebar bg-sidebar text-sidebar-foreground" : cell.kind === "board" ? "bg-muted text-muted-foreground" : "border-info/40 bg-info/15 text-info"
+                        } ${picked && picked === sid ? "ring-2 ring-primary" : ""} ${hl ? "ring-2 ring-destructive" : ""}`}>
+                        {cell?.kind === "desk" ? (s ? <>
+                          <span className="mb-1 flex size-8 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">{mode === "live" && mark ? mark : initials(s)}</span>
+                          <span className="w-full truncate font-semibold">{s.first_name} {s.last_name[0]}</span>
+                          {highlight === "behaviour" && <span><span className="text-success">+{pts?.pos ?? 0}</span> <span className="text-destructive">−{pts?.neg ?? 0}</span></span>}
+                          {(codes.data?.[s.id] ?? []).length > 0 && <span className="text-[9px] text-muted-foreground">{codes.data![s.id]!.map((c) => c.code).join(" ")}</span>}
+                        </> : <span className="size-8 rounded-full border-2 border-dashed border-border" />)
+                          : cell ? <span className="capitalize">{cell.kind}</span> : null}
                       </div>
                     );
-                  })}
+                  }))}
                 </div>
+                <p className="mt-2 text-center text-xs font-semibold uppercase tracking-wide text-muted-foreground">{plan.front_at_top ? "Back of room" : "Front of room"}</p>
               </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <Button size="sm" variant="outline" onClick={() => autoArrange("alpha")}>
-                  Alphabetical
-                </Button>
-                <Button size="sm" variant="outline" onClick={() => autoArrange("alternate")}>
-                  <Users className="size-4" /> Boy/girl alternating
-                </Button>
-                <Button size="sm" variant="outline" onClick={() => autoArrange("random")}>
-                  <Shuffle className="size-4" /> Randomise
-                </Button>
-                {selectedItem && (
-                  <>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() =>
-                        setFurniture((f) =>
-                          f.map((i) =>
-                            i.id === selectedItem ? { ...i, rotation: (i.rotation + 90) % 360 } : i,
-                          ),
-                        )
-                      }
-                    >
-                      <RotateCw className="size-4" /> Rotate
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() =>
-                        setFurniture((f) =>
-                          f.map((i) =>
-                            i.id === selectedItem ? { ...i, w: i.w === 1 ? 2 : 1 } : i,
-                          ),
-                        )
-                      }
-                    >
-                      Resize
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => {
-                        setFurniture((f) => f.filter((i) => i.id !== selectedItem));
-                        setSelectedItem(null);
-                      }}
-                    >
-                      <Trash2 className="size-4 text-destructive" /> Remove
-                    </Button>
-                    {seats[selectedItem] && (
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() =>
-                          setSeats((s) => {
-                            const next = { ...s };
-                            delete next[selectedItem];
-                            return next;
-                          })
-                        }
-                      >
-                        <User className="size-4" /> Unseat pupil
-                      </Button>
-                    )}
-                  </>
-                )}
-                {registerMode && (
-                  <Button size="sm" className="ml-auto" onClick={() => saveRegister.mutate()}>
-                    <Save className="size-4" /> Save attendance
-                  </Button>
-                )}
-              </div>
+              {unmet.length > 0 && (
+                <div className="rounded-lg border border-warning/50 bg-warning/10 p-3 text-xs print:hidden">
+                  <p className="font-semibold">Rules not met</p>
+                  <ul className="mt-1 list-disc pl-4">{unmet.map((u) => <li key={u}>{u}</li>)}</ul>
+                </div>
+              )}
             </div>
 
-            <aside className="space-y-3">
-              <div
-                className="rounded-lg border border-border bg-card p-3 shadow-card"
-                onDragOver={(e) => e.preventDefault()}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  const sid = e.dataTransfer.getData("student");
-                  if (!sid) return;
-                  setSeats((s) => Object.fromEntries(Object.entries(s).filter(([, v]) => v !== sid)));
-                }}
-              >
-                <h2 className="text-sm font-semibold">Unassigned students</h2>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Drag a name onto a desk to seat them, or tap a name then tap a desk. Drag a seated pupil to another desk to swap seats, or back here to unseat. Hold Alt while dragging to move the desk itself.
-                </p>
-                <div className="mt-3 space-y-1">
-                  {unassigned.length === 0 && (
-                    <p className="text-xs text-muted-foreground">
-                      {roster.data?.length ? "Everyone is seated." : "No students enrolled in this class."}
-                    </p>
-                  )}
-                  {unassigned.map((s: Student) => (
-                    <div
-                      key={s.id}
-                      draggable
-                      onDragStart={(e) => {
-                        e.dataTransfer.effectAllowed = "move";
-                        e.dataTransfer.setData("student", s.id);
-                        e.dataTransfer.setData("text/plain", s.id);
-                      }}
-                      onClick={() => setPickedStudent((p) => (p === s.id ? null : s.id))}
-                      role="button"
-                      aria-pressed={pickedStudent === s.id}
-                      className={`flex cursor-grab select-none items-center gap-2 rounded-md border px-2 py-1.5 text-xs ${
-                        pickedStudent === s.id ? "border-primary bg-accent ring-2 ring-primary" : "border-border bg-surface"
-                      }`}
-                    >
-                      <User className="size-3.5 text-muted-foreground" />
+            <aside className="space-y-3 print:hidden">
+              <div className="rounded-lg border border-border bg-card p-3 shadow-card" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); const sid = e.dataTransfer.getData("student"); if (sid) unseat(sid); }}>
+                <div className="flex items-center justify-between">
+                  <h2 className="text-sm font-semibold">Unassigned pupils</h2>
+                  <Badge variant="secondary">{seatedIds.size}/{pupils.length} seated</Badge>
+                </div>
+                <p className="mt-1 text-xs text-muted-foreground">Drag a name onto a desk, or tap a name then tap a desk. Tap a seated pupil then another desk to move or swap. Drag back here to unseat.</p>
+                <div className="relative mt-2"><Search className="absolute left-2 top-2.5 size-3.5 text-muted-foreground" /><Input className="h-8 pl-7 text-xs" placeholder="Search pupils" value={search} onChange={(e) => setSearch(e.target.value)} /></div>
+                <div className="mt-2 max-h-80 space-y-1 overflow-y-auto">
+                  {unassigned.length === 0 && <p className="text-xs text-muted-foreground">{pupils.length ? "Everyone is seated." : "No pupils in this class."}</p>}
+                  {unassigned.map((s) => (
+                    <div key={s.id} draggable role="button" aria-pressed={picked === s.id}
+                      onDragStart={(e) => { e.dataTransfer.setData("student", s.id); e.dataTransfer.setData("text/plain", s.id); }}
+                      onClick={() => setPicked((p) => (p === s.id ? null : s.id))}
+                      className={`flex cursor-grab select-none items-center gap-2 rounded-md border px-2 py-1.5 text-xs ${picked === s.id ? "border-primary bg-accent ring-2 ring-primary" : "border-border bg-surface"}`}>
+                      <span className="flex size-6 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground">{initials(s)}</span>
                       {s.last_name}, {s.first_name}
-                      {s.medical_notes && <Badge variant="destructive" className="ml-auto">Med</Badge>}
                     </div>
                   ))}
                 </div>
-              </div>
-
-              {registerMode && (
-                <div className="rounded-lg border border-border bg-card p-3 text-xs shadow-card">
-                  <p className="font-semibold">Register mode</p>
-                  <p className="mt-1 text-muted-foreground">
-                    Click a desk to cycle Present → Late → Absent. Then save attendance.
-                  </p>
-                </div>
-              )}
-
-              <div className="rounded-lg border border-border bg-card p-3 text-xs shadow-card">
-                <p className="flex items-center gap-2 font-semibold">
-                  <PresentationIcon className="size-4" /> Quick behaviour
-                </p>
-                <p className="mt-1 text-muted-foreground">
-                  Select a seated pupil below to log praise or an incident.
-                </p>
-                <div className="mt-2 space-y-1">
-                  {Object.values(seats).map((sid) => {
-                    const s = studentById(sid);
-                    if (!s) return null;
-                    return (
-                      <div key={sid} className="flex items-center gap-1">
-                        <span className="flex-1 truncate">{s.first_name} {s.last_name[0]}</span>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="h-6 px-2"
-                          onClick={() => logBehaviour.mutate({ studentId: sid, type: "Positive" })}
-                        >
-                          +
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="h-6 px-2"
-                          onClick={() => logBehaviour.mutate({ studentId: sid, type: "Negative" })}
-                        >
-                          −
-                        </Button>
-                      </div>
-                    );
-                  })}
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                  <Button size="sm" variant="outline" onClick={() => setPlan((p) => ({ ...p, seats: quickFill(p.seats, p.cells, pupils.filter((s) => !seatedIds.has(s.id)).map((s) => s.id)) }))}><Shuffle className="size-3.5" /> Fill empty</Button>
+                  <Button size="sm" variant="outline" onClick={() => setPlan((p) => ({ ...p, seats: {} }))}>Clear seats</Button>
                 </div>
               </div>
-
-              <div className="rounded-lg border border-border bg-card p-3 text-xs text-muted-foreground shadow-card">
-                <p className="flex items-center gap-2 font-semibold text-foreground">
-                  <DoorOpen className="size-4" /> Tip
-                </p>
-                Add doors, windows and a whiteboard so the plan matches the real room.
+              <div className="rounded-lg border border-border bg-card p-3 shadow-card">
+                <Label className="text-xs">Plan name</Label>
+                <Input className="mt-1 h-8" value={plan.name} onChange={(e) => setPlan((p) => ({ ...p, name: e.target.value }))} />
+                <Button size="sm" variant="ghost" className="mt-2 text-destructive" onClick={() => confirm("Delete this seating plan?") && deletePlan.mutate()}><Trash2 className="size-4" /> Delete plan</Button>
               </div>
             </aside>
           </div>
@@ -766,54 +330,53 @@ function SeatingPage() {
 
       <Dialog open={newOpen} onOpenChange={setNewOpen}>
         <DialogContent>
-          <DialogHeader>
-            <DialogTitle>New room template</DialogTitle>
-            <DialogDescription>Name the layout and set the room grid size.</DialogDescription>
-          </DialogHeader>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1 sm:col-span-2">
-              <Label className="text-xs">Template name</Label>
-              <Input
-                placeholder="Room 12 — Rows"
-                value={newLayout.name}
-                onChange={(e) => setNewLayout((l) => ({ ...l, name: e.target.value }))}
-              />
-            </div>
-            <div className="space-y-1 sm:col-span-2">
-              <Label className="text-xs">Room number</Label>
-              <Input
-                value={newLayout.room_num}
-                onChange={(e) => setNewLayout((l) => ({ ...l, room_num: e.target.value }))}
-              />
-            </div>
-            <div className="space-y-1">
-              <Label className="text-xs">Columns</Label>
-              <Input
-                type="number"
-                min={4}
-                max={20}
-                value={newLayout.cols}
-                onChange={(e) => setNewLayout((l) => ({ ...l, cols: e.target.value }))}
-              />
-            </div>
-            <div className="space-y-1">
-              <Label className="text-xs">Rows</Label>
-              <Input
-                type="number"
-                min={3}
-                max={20}
-                value={newLayout.rows}
-                onChange={(e) => setNewLayout((l) => ({ ...l, rows: e.target.value }))}
-              />
+          <DialogHeader><DialogTitle>New seating plan</DialogTitle><DialogDescription>Pick a room template; you can change desks afterwards.</DialogDescription></DialogHeader>
+          <div className="space-y-3">
+            <div className="space-y-1"><Label className="text-xs">Plan name</Label><Input value={newPlan.name} placeholder="Group Work" onChange={(e) => setNewPlan((n) => ({ ...n, name: e.target.value }))} /></div>
+            <div className="grid grid-cols-2 gap-2">
+              {TEMPLATES.map((t) => <Button key={t.id} variant={newPlan.template === t.id ? "default" : "outline"} onClick={() => setNewPlan((n) => ({ ...n, template: t.id }))}>{t.label}</Button>)}
             </div>
           </div>
+          <DialogFooter><Button onClick={() => createPlan.mutate()} disabled={createPlan.isPending}>Create plan</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={rulesOpen} onOpenChange={setRulesOpen}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Seating rules</DialogTitle><DialogDescription>Auto-arrange follows these where it can.</DialogDescription></DialogHeader>
+          <div className="space-y-2">
+            {plan?.rules.length ? plan.rules.map((r) => (
+              <div key={r.id} className="flex items-center gap-2 rounded-md border border-border px-2 py-1.5 text-sm">
+                <span className="flex-1">{RULE_LABELS[r.type]}: {r.students.map(name).join(" & ")}</span>
+                <Button size="icon" variant="ghost" className="size-7" aria-label="Remove rule" onClick={() => setPlan((p) => ({ ...p, rules: p.rules.filter((x) => x.id !== r.id) }))}><Trash2 className="size-3.5" /></Button>
+              </div>
+            )) : <p className="text-sm text-muted-foreground">No rules yet.</p>}
+          </div>
+          <div className="grid gap-2 border-t border-border pt-3">
+            <Select value={rule.type} onValueChange={(v) => setRule((r) => ({ ...r, type: v as SeatingRule["type"] }))}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>{Object.entries(RULE_LABELS).map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}</SelectContent>
+            </Select>
+            {[["a", "Pupil"], ...(rule.type === "apart" || rule.type === "together" ? [["b", "Second pupil"]] : [])].map(([f, l]) => (
+              <Select key={f} value={rule[f as "a" | "b"]} onValueChange={(v) => setRule((r) => ({ ...r, [f as string]: v }))}>
+                <SelectTrigger><SelectValue placeholder={l} /></SelectTrigger>
+                <SelectContent>{pupils.map((s) => <SelectItem key={s.id} value={s.id}>{s.last_name}, {s.first_name}</SelectItem>)}</SelectContent>
+              </Select>
+            ))}
+          </div>
           <DialogFooter>
-            <Button onClick={() => createLayout.mutate()} disabled={!newLayout.name || createLayout.isPending}>
-              Create template
-            </Button>
+            <Button disabled={!rule.a || ((rule.type === "apart" || rule.type === "together") && (!rule.b || rule.b === rule.a))} onClick={() => {
+              const id = Math.random().toString(36).slice(2);
+              const r: SeatingRule = rule.type === "apart" || rule.type === "together" ? { id, type: rule.type, students: [rule.a, rule.b] } : { id, type: rule.type, students: [rule.a] };
+              setPlan((p) => ({ ...p, rules: [...p.rules, r] })); setRule((x) => ({ ...x, a: "", b: "" }));
+            }}>Add rule</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {classId && <StudentActionSheet student={action} classId={classId} period={period} codes={action ? codes.data?.[action.id] ?? [] : []}
+        points={(action && behaviour.data?.[action.id]) || { pos: 0, neg: 0 }} mark={action ? marks.data?.[action.id] : undefined} userId={user?.id ?? null}
+        onClose={() => { setAction(null); qc.invalidateQueries({ queryKey: ["attendance", "seat", classId] }); }} onLogged={() => qc.invalidateQueries({ queryKey: ["seat-behaviour", classId] })} />}
     </>
   );
 }
