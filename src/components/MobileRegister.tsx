@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { MARK_CODES, PERIODS, type SchoolClass, type Student } from "@/lib/mis";
+import type { StudentCode } from "@/lib/studentCodes";
 
 const PRESENT = new Set(["/", "\\"]);
 const OTHER_CODES = MARK_CODES.filter((m) => !["/", "\\", "L"].includes(m.code));
@@ -18,6 +20,7 @@ type Props = {
   period: number;
   onPeriodChange: (p: number) => void;
   roster: Student[];
+  codeAssignments: Record<string, StudentCode[]>;
   getMark: (studentId: string) => string | undefined;
   setMark: (studentId: string, code: string | undefined) => void;
   onSave: () => void;
@@ -41,6 +44,7 @@ export function MobileRegister(p: Props) {
   const [setAllOpen, setSetAllOpen] = useState(false);
   const [otherOpen, setOtherOpen] = useState(false);
   const [picking, setPicking] = useState<Student | null>(null);
+  const [viewingInfo, setViewingInfo] = useState<Student | null>(null);
 
   const counts = p.roster.reduce(
     (a, s) => {
@@ -135,25 +139,50 @@ export function MobileRegister(p: Props) {
         <ul className="divide-y divide-border border-y border-border bg-card">
           {p.roster.map((s) => {
             const m = p.getMark(s.id);
+            const codes = p.codeAssignments[s.id] ?? [];
+            const hasInfo = codes.length > 0 || !!s.medical_notes;
             return (
               <li key={s.id}>
-                <button
-                  type="button"
-                  onClick={() => setPicking(s)}
-                  className="flex w-full items-center gap-3 px-4 py-3 text-left active:bg-accent"
-                >
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-semibold text-accent-foreground">
-                    {initials(s)}
-                  </span>
-                  <span className="flex-1">
-                    <span className="block font-medium">{s.first_name} {s.last_name}</span>
-                    {s.medical_notes && <span className="text-xs text-destructive">Medical</span>}
-                  </span>
-                  <span className={`flex size-10 items-center justify-center rounded-md text-base font-bold ${markStyle(m)}`}>
-                    {m ?? "–"}
-                  </span>
-                  <ChevronRight className="size-4 text-muted-foreground" />
-                </button>
+                <div className="flex items-center gap-3 px-4 pt-3">
+                  <button
+                    type="button"
+                    onClick={() => setPicking(s)}
+                    className="flex min-w-0 flex-1 items-center gap-3 text-left"
+                  >
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-semibold text-accent-foreground">
+                      {initials(s)}
+                    </span>
+                    <span className="min-w-0 flex-1 truncate font-medium">{s.first_name} {s.last_name}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPicking(s)}
+                    className="flex min-h-11 shrink-0 items-center gap-1"
+                    aria-label={`Mark ${s.first_name} ${s.last_name}`}
+                  >
+                    <span className={`flex size-10 items-center justify-center rounded-md text-base font-bold ${markStyle(m)}`}>
+                      {m ?? "–"}
+                    </span>
+                    <ChevronRight className="size-4 text-muted-foreground" />
+                  </button>
+                </div>
+                {hasInfo && (
+                  <button
+                    type="button"
+                    onClick={() => setViewingInfo(s)}
+                    className="flex min-h-11 w-full flex-wrap items-center gap-1.5 px-4 pb-2 pl-[68px] text-left"
+                    aria-label={`View pupil information for ${s.first_name} ${s.last_name}`}
+                  >
+                    {codes.map((c) => (
+                      <Badge key={c.id} variant="outline" className="border-primary text-primary">
+                        {c.code}
+                      </Badge>
+                    ))}
+                    {s.medical_notes && <Badge variant="destructive">Medical</Badge>}
+                    <span className="ml-1 text-xs text-muted-foreground">Tap for details</span>
+                  </button>
+                )}
+                {!hasInfo && <div className="h-3" />}
               </li>
             );
           })}
@@ -229,6 +258,38 @@ export function MobileRegister(p: Props) {
               </Button>
             </div>
           </div>
+        </SheetContent>
+      </Sheet>
+
+      <Sheet open={!!viewingInfo} onOpenChange={(open) => !open && setViewingInfo(null)}>
+        <SheetContent side="bottom" className="max-h-[85vh] overflow-y-auto rounded-t-xl">
+          <SheetHeader>
+            <SheetTitle>{viewingInfo ? `${viewingInfo.first_name} ${viewingInfo.last_name}` : "Pupil information"}</SheetTitle>
+          </SheetHeader>
+          {viewingInfo && (
+            <div className="grid gap-5 p-4">
+              {(p.codeAssignments[viewingInfo.id] ?? []).length > 0 && (
+                <section>
+                  <h3 className="mb-2 text-sm font-semibold">Pupil codes</h3>
+                  <div className="flex flex-wrap gap-2">
+                    {(p.codeAssignments[viewingInfo.id] ?? []).map((c) => (
+                      <Badge key={c.id} variant="outline" className="border-primary px-3 py-1.5 text-sm text-primary">
+                        {c.code} · {c.label}
+                      </Badge>
+                    ))}
+                  </div>
+                </section>
+              )}
+              {viewingInfo.medical_notes && (
+                <section>
+                  <h3 className="mb-2 text-sm font-semibold">Medical notes</h3>
+                  <p className="rounded-md bg-destructive/10 p-3 text-sm whitespace-pre-wrap text-destructive">
+                    {viewingInfo.medical_notes}
+                  </p>
+                </section>
+              )}
+            </div>
+          )}
         </SheetContent>
       </Sheet>
     </div>

@@ -386,6 +386,7 @@ function RegisterPage() {
         period={activePeriod}
         onPeriodChange={setActivePeriod}
         roster={roster.data ?? []}
+        codeAssignments={codeMap.data ?? {}}
         getMark={(sid) => marks[key(sid, activePeriod)]?.code}
         setMark={(sid, code) => setMark(sid, activePeriod, code)}
         onSave={() => save.mutate()}
