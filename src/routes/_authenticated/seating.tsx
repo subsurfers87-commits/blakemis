@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { toast } from "sonner";
 import { ArrowUpDown, Eraser, LayoutGrid, Minus, Plus, Printer, Search, Shuffle, Trash2, Wand2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -194,6 +194,13 @@ function SeatingPage() {
 
   const ys = plan ? Array.from({ length: plan.rows }, (_, i) => (plan.front_at_top ? i : plan.rows - 1 - i)) : [];
   const xs = plan ? Array.from({ length: plan.cols }, (_, i) => (plan.front_at_top ? i : plan.cols - 1 - i)) : [];
+  const printCellHeight = plan ? Math.max(8, Math.min(20, (150 - (plan.rows - 1) * 1.5) / plan.rows)) : 20;
+  const printGridStyle = plan ? ({
+    gridTemplateColumns: `repeat(${plan.cols}, minmax(72px, 1fr))`,
+    "--seating-cols": plan.cols,
+    "--seating-print-cell-height": `${printCellHeight}mm`,
+    "--seating-print-avatar-size": `${Math.max(3.5, Math.min(8, printCellHeight * 0.42))}mm`,
+  } as CSSProperties) : undefined;
 
   return (
     <>
@@ -214,7 +221,12 @@ function SeatingPage() {
         {!plan ? (
           <EmptyState icon={LayoutGrid} title="No seating plan for this class" description="Create a plan from a room template such as rows, horseshoe or grouped tables." actions={<Button onClick={() => setNewOpen(true)}>Create seating plan</Button>} />
         ) : (
-          <div className="grid gap-4 lg:grid-cols-[1fr_280px]">
+          <>
+            <div className="print-only seating-print-header">
+              <h1>{plan.name}</h1>
+              <p>{classes.data.find((c) => c.id === classId)?.class_code} · {seatedIds.size}/{pupils.length} pupils seated</p>
+            </div>
+            <div className="seating-print-layout grid gap-4 lg:grid-cols-[1fr_280px]">
             <div className="space-y-3">
               <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card p-3 shadow-card print:hidden">
                 <div className="flex rounded-md border border-border p-0.5">
@@ -253,9 +265,9 @@ function SeatingPage() {
                 </div>
               </div>
 
-              <div className="overflow-x-auto rounded-lg border border-border bg-card p-3 shadow-card">
+              <div className="seating-room overflow-x-auto rounded-lg border border-border bg-card p-3 shadow-card">
                 <p className="mb-2 text-center text-xs font-semibold uppercase tracking-wide text-muted-foreground">{plan.front_at_top ? "Front of room" : "Back of room"}</p>
-                <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${plan.cols}, minmax(72px, 1fr))` }}>
+                <div className="seating-room-grid grid gap-1" style={printGridStyle}>
                   {ys.flatMap((y) => xs.map((x, xi) => {
                     const cell = plan.cells.find((c) => c.x === x && c.y === y);
                     // Neighbouring cells of the same kind join into one long desk, teacher desk or board.
@@ -264,7 +276,7 @@ function SeatingPage() {
                     const joinR = !!cell && kindAt(xi + 1) === cell.kind;
                     let run = 1;
                     while (cell && !joinL && kindAt(xi + run) === cell.kind) run++;
-                    const joinCls = `${joinL ? "rounded-l-none border-l-0" : ""} ${joinR ? "rounded-r-none border-r-0 -mr-1" : ""}`;
+                    const joinCls = `${joinL ? "rounded-l-none border-l-0" : ""} ${joinR ? "seating-join-right rounded-r-none border-r-0 -mr-1" : ""}`;
                     const sid = plan.seats[key(x, y)];
                     const s = sid ? byId.get(sid) : undefined;
                     const mark = s ? marks.data?.[s.id] : undefined;
@@ -276,16 +288,16 @@ function SeatingPage() {
                         onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onCellClick(x, y, cell); } }}
                         onDragOver={(e) => e.preventDefault()} onDrop={(e) => onDrop(x, y, e)}
                         draggable={!!s && mode === "edit"} onDragStart={(e) => s && e.dataTransfer.setData("student", s.id)}
-                        className={`relative flex h-20 cursor-pointer ${joinCls} flex-col items-center justify-center rounded-md border px-1 text-center ${cell?.kind === "desk" ? "overflow-hidden" : ""} text-[11px] leading-tight ${
+                        className={`seating-cell relative flex h-20 cursor-pointer ${joinCls} flex-col items-center justify-center rounded-md border px-1 text-center ${cell?.kind === "desk" ? "overflow-hidden" : ""} text-[11px] leading-tight ${
                           !cell ? "border-dashed border-border/50" : cell.kind === "desk" ? (mark && mode === "live" ? markTone(mark) : "border-border bg-surface") : cell.kind === "teacher" ? "border-sidebar bg-sidebar text-sidebar-foreground" : cell.kind === "board" ? "bg-muted text-muted-foreground" : "border-info/40 bg-info/15 text-info"
                         } ${picked && picked === sid ? "ring-2 ring-primary" : ""} ${hl ? "ring-2 ring-destructive" : ""}`}>
                         {cell?.kind === "desk" ? (s ? <>
-                          <span className="mb-1 flex size-8 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">{mode === "live" && mark ? mark : initials(s)}</span>
+                          <span className="seating-pupil-avatar mb-1 flex size-8 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">{mode === "live" && mark ? mark : initials(s)}</span>
                           <span className="w-full truncate font-semibold">{s.first_name} {s.last_name[0]}</span>
                           {highlight === "behaviour" && <span><span className="text-success">+{pts?.pos ?? 0}</span> <span className="text-destructive">−{pts?.neg ?? 0}</span></span>}
                           {(codes.data?.[s.id] ?? []).length > 0 && <span className="text-[9px] text-muted-foreground">{codes.data![s.id]!.map((c) => c.code).join(" ")}</span>}
-                        </> : <span className="size-8 rounded-full border-2 border-dashed border-border" />)
-                          : cell && !joinL ? <span className="pointer-events-none absolute inset-y-0 left-0 z-10 flex items-center justify-center text-xs font-semibold uppercase tracking-wide" style={{ width: `calc(${run * 100}% + ${(run - 1) * 4}px)` }}>{cell.kind === "teacher" ? "Teacher" : cell.kind === "board" ? "Board" : "Door"}</span> : null}
+                        </> : <span className="seating-pupil-avatar size-8 rounded-full border-2 border-dashed border-border" />)
+                          : cell && !joinL ? <span className="pointer-events-none absolute inset-y-0 left-0 z-10 flex items-center justify-center text-xs font-semibold uppercase tracking-wide" style={{ width: `calc(${run * 100}% + ${(run - 1)} * var(--seating-gap, 4px))` }}>{cell.kind === "teacher" ? "Teacher" : cell.kind === "board" ? "Board" : "Door"}</span> : null}
                       </div>
                     );
                   }))}
@@ -331,7 +343,8 @@ function SeatingPage() {
                 <Button size="sm" variant="ghost" className="mt-2 text-destructive" onClick={() => confirm("Delete this seating plan?") && deletePlan.mutate()}><Trash2 className="size-4" /> Delete plan</Button>
               </div>
             </aside>
-          </div>
+            </div>
+          </>
         )}
       </div>
 
