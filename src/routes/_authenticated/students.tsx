@@ -22,6 +22,7 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { HOUSES, fullName, studentsQuery, type Student } from "@/lib/mis";
 import { BulkLoginsButton } from "@/components/BulkLoginsButton";
+import { YearGroupsButton } from "@/components/YearGroupsButton";
 
 export const Route = createFileRoute("/_authenticated/students")({
   head: () => ({
@@ -236,6 +237,12 @@ function StudentsPage() {
           <>
             {!!students.data?.length && (
               <BulkLoginsButton
+                students={students.data}
+                onDone={() => qc.invalidateQueries({ queryKey: ["students"] })}
+              />
+            )}
+            {!!students.data?.length && (
+              <YearGroupsButton
                 students={students.data}
                 onDone={() => qc.invalidateQueries({ queryKey: ["students"] })}
               />
