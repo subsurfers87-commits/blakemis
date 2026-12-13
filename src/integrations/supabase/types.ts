@@ -786,6 +786,10 @@ export type Database = {
         Returns: boolean
       }
       is_staff: { Args: { _user_id: string }; Returns: boolean }
+      my_student_class_ids: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
       next_school_day: { Args: { _d: string }; Returns: string }
     }
     Enums: {
