@@ -22,3 +22,9 @@
 - [x] Use after-school detentions only, without Headteacher escalation.
 - [x] Enable keyboard marking in detention registers.
 - [x] Match projector-mode class registers to the detention register layout.
+
+## Phone app (iPhone and Android)
+- [x] Add the phone app and the shared connections to classes, registers and pupil pages.
+- [ ] Sign-in on the phone with existing school accounts (waits on the phone's sign-in files, which arrive at the start of the next message).
+- [ ] Phone screens: staff take and submit a lesson register; pupils and parents see points, attendance, detentions and timetable.
+- [ ] BlakeMIS gold look, logo as the app icon, and a check in Quick view.
