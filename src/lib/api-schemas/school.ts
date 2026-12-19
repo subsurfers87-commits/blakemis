@@ -47,3 +47,13 @@ export const PupilSummaryDto = z.object({
   pendingDetentions: z.array(z.object({ id: z.uuid(), date: IsoDate, reason: z.string().nullable() })),
   timetable: z.array(TimetableSlotDto),
 });
+
+export const LessonDto = z.object({
+  id: z.uuid(),
+  classId: z.uuid(),
+  classCode: z.string(),
+  subject: z.string(),
+  room: z.string().nullable(),
+  period: z.number(),
+  submitted: z.boolean(),
+});

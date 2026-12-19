@@ -30,6 +30,7 @@ import { Route as AuthenticatedStudentsRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedTimetableRouteImport } from './routes/_authenticated/timetable'
 import { Route as AuthenticatedStudentsStudentIdRouteImport } from './routes/_authenticated/students_.$studentId'
 import { Route as ApiPublicClassesRouteImport } from './routes/api/public/classes'
+import { Route as ApiPublicLessonsRouteImport } from './routes/api/public/lessons'
 import { Route as ApiPublicMeRouteImport } from './routes/api/public/me'
 import { Route as ApiPublicVersionRouteImport } from './routes/api/public/version'
 import { Route as ApiPublicPupilsPupilIdRouteImport } from './routes/api/public/pupils.$pupilId'
@@ -140,6 +141,11 @@ const ApiPublicClassesRoute = ApiPublicClassesRouteImport.update({
   path: '/api/public/classes',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicLessonsRoute = ApiPublicLessonsRouteImport.update({
+  id: '/api/public/lessons',
+  path: '/api/public/lessons',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicMeRoute = ApiPublicMeRouteImport.update({
   id: '/api/public/me',
   path: '/api/public/me',
@@ -183,6 +189,7 @@ export interface FileRoutesByFullPath {
   '/timetable': typeof AuthenticatedTimetableRoute
   '/students/$studentId': typeof AuthenticatedStudentsStudentIdRoute
   '/api/public/classes': typeof ApiPublicClassesRoute
+  '/api/public/lessons': typeof ApiPublicLessonsRoute
   '/api/public/me': typeof ApiPublicMeRoute
   '/api/public/version': typeof ApiPublicVersionRoute
   '/api/public/pupils/$pupilId': typeof ApiPublicPupilsPupilIdRoute
@@ -209,6 +216,7 @@ export interface FileRoutesByTo {
   '/timetable': typeof AuthenticatedTimetableRoute
   '/students/$studentId': typeof AuthenticatedStudentsStudentIdRoute
   '/api/public/classes': typeof ApiPublicClassesRoute
+  '/api/public/lessons': typeof ApiPublicLessonsRoute
   '/api/public/me': typeof ApiPublicMeRoute
   '/api/public/version': typeof ApiPublicVersionRoute
   '/api/public/pupils/$pupilId': typeof ApiPublicPupilsPupilIdRoute
@@ -237,6 +245,7 @@ export interface FileRoutesById {
   '/_authenticated/timetable': typeof AuthenticatedTimetableRoute
   '/_authenticated/students_/$studentId': typeof AuthenticatedStudentsStudentIdRoute
   '/api/public/classes': typeof ApiPublicClassesRoute
+  '/api/public/lessons': typeof ApiPublicLessonsRoute
   '/api/public/me': typeof ApiPublicMeRoute
   '/api/public/version': typeof ApiPublicVersionRoute
   '/api/public/pupils/$pupilId': typeof ApiPublicPupilsPupilIdRoute
@@ -265,6 +274,7 @@ export interface FileRouteTypes {
     | '/timetable'
     | '/students/$studentId'
     | '/api/public/classes'
+    | '/api/public/lessons'
     | '/api/public/me'
     | '/api/public/version'
     | '/api/public/pupils/$pupilId'
@@ -291,6 +301,7 @@ export interface FileRouteTypes {
     | '/timetable'
     | '/students/$studentId'
     | '/api/public/classes'
+    | '/api/public/lessons'
     | '/api/public/me'
     | '/api/public/version'
     | '/api/public/pupils/$pupilId'
@@ -318,6 +329,7 @@ export interface FileRouteTypes {
     | '/_authenticated/timetable'
     | '/_authenticated/students_/$studentId'
     | '/api/public/classes'
+    | '/api/public/lessons'
     | '/api/public/me'
     | '/api/public/version'
     | '/api/public/pupils/$pupilId'
@@ -329,6 +341,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
   ApiPublicClassesRoute: typeof ApiPublicClassesRoute
+  ApiPublicLessonsRoute: typeof ApiPublicLessonsRoute
   ApiPublicMeRoute: typeof ApiPublicMeRoute
   ApiPublicVersionRoute: typeof ApiPublicVersionRoute
   ApiPublicPupilsPupilIdRoute: typeof ApiPublicPupilsPupilIdRoute
@@ -484,6 +497,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicClassesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/lessons': {
+      id: '/api/public/lessons'
+      path: '/api/public/lessons'
+      fullPath: '/api/public/lessons'
+      preLoaderRoute: typeof ApiPublicLessonsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/me': {
       id: '/api/public/me'
       path: '/api/public/me'
@@ -563,6 +583,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   ApiPublicClassesRoute: ApiPublicClassesRoute,
+  ApiPublicLessonsRoute: ApiPublicLessonsRoute,
   ApiPublicMeRoute: ApiPublicMeRoute,
   ApiPublicVersionRoute: ApiPublicVersionRoute,
   ApiPublicPupilsPupilIdRoute: ApiPublicPupilsPupilIdRoute,

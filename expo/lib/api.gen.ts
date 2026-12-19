@@ -100,6 +100,25 @@ export function listClasses(): Promise<ListClassesOutput> {
   return api.get<ListClassesOutput>(`/api/public/classes`);
 }
 
+export interface ListLessonsInput {
+  date: string;
+}
+export interface ListLessonsOutput {
+  lessons: {
+    id: string;
+    classId: string;
+    classCode: string;
+    subject: string;
+    room: string | null;
+    period: number;
+    submitted: boolean;
+  }[];
+}
+/** The caller's own timetabled lessons on one date, and whether each register is submitted. */
+export function listLessons(input: ListLessonsInput): Promise<ListLessonsOutput> {
+  return api.get<ListLessonsOutput>(`/api/public/lessons` + "?input=" + encodeURIComponent(JSON.stringify(input)));
+}
+
 export interface SaveRegisterInput {
   classId: string;
   date: string;
