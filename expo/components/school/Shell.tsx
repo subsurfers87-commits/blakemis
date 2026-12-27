@@ -2,7 +2,7 @@ import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import type { ReactNode } from "react";
-import { Pressable, View, type ViewProps } from "react-native";
+import { Platform, Pressable, View, type ViewProps } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Text } from "@/components/ui/Text";
@@ -15,11 +15,18 @@ import { cn } from "@/lib/utils";
 import { ErrorState, SkeletonRows } from "./States";
 
 /** The strip at the top of every main page, as on the website: the crest, the name, your profile and sign out. */
-export function TopBar() {
+export function TopBar({ inScroll = true }: { inScroll?: boolean }) {
   const router = useRouter();
   const c = useThemeColors();
+  const insets = useSafeAreaInsets();
+  // The bar's white reaches the very top of the phone, behind the clock and battery, so no empty band sits above it.
+  // An iPhone scroll view already starts its content below that area, so there the bar reaches back up into it.
+  const lift = inScroll && Platform.OS === "ios" ? -insets.top : 0;
   return (
-    <View className="flex-row items-center gap-stack border-b border-border bg-card pl-inset pr-stack">
+    <View
+      className="flex-row items-center gap-stack border-b border-border bg-card pl-inset pr-stack"
+      style={{ marginTop: lift, paddingTop: insets.top }}
+    >
       <Image source={require("../../assets/logo.png")} style={{ width: 24, height: 24 }} contentFit="contain" accessibilityLabel="BlakeMIS logo" />
       <Text className="flex-1 text-[15px] font-semibold">BlakeMIS</Text>
       <Pressable
@@ -115,11 +122,10 @@ export function Field({ label, children }: { label: string; children: ReactNode 
 
 /** Shown in place of the tabs while the account loads, or when it cannot be read. */
 export function AccountGate() {
-  const insets = useSafeAreaInsets();
   const { problem, reload } = useMe();
   return (
-    <View className="flex-1 bg-background" style={{ paddingTop: insets.top }}>
-      <TopBar />
+    <View className="flex-1 bg-background">
+      <TopBar inScroll={false} />
       {problem ? <ErrorState problem={problem} what="your account" onRetry={reload} /> : <SkeletonRows />}
     </View>
   );

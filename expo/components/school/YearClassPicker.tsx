@@ -1,8 +1,11 @@
+import { SymbolView } from "expo-symbols";
 import { Pressable, View } from "react-native";
 
 import { Text } from "@/components/ui/Text";
 import type { ListClassesOutput } from "@/lib/api.gen";
 import { yearOf, yearsOf } from "@/lib/school";
+import { symbolProps } from "@/lib/symbols";
+import { useThemeColors } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
 type SchoolClass = ListClassesOutput["classes"][number];
@@ -30,7 +33,7 @@ export function YearClassPicker({
     .sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true }));
 
   return (
-    <View className="flex-row flex-wrap gap-stack">
+    <View className="gap-stack">
       {year === null
         ? yearsOf(classes).map((y) => {
             const count = classes.filter((k) => yearOf(k) === y).length;
@@ -44,6 +47,7 @@ export function YearClassPicker({
 }
 
 function Tile({ kind, title, detail, selected = false, onPress }: { kind: string; title: string; detail: string; selected?: boolean; onPress: () => void }) {
+  const c = useThemeColors();
   return (
     <Pressable
       accessibilityRole="button"
@@ -51,17 +55,20 @@ function Tile({ kind, title, detail, selected = false, onPress }: { kind: string
       accessibilityState={{ selected }}
       onPress={onPress}
       className={cn(
-        "min-h-[72px] min-w-[120px] flex-1 basis-[30%] justify-center rounded-control border px-item py-stack active:border-primary active:bg-accent",
+        "min-h-[60px] w-full flex-row items-center gap-item rounded-control border px-inset py-stack active:border-primary active:bg-accent",
         selected ? "border-primary bg-accent" : "border-border bg-card",
       )}
     >
-      <Text className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{kind}</Text>
-      <Text className="text-[18px] font-semibold leading-[24px]" numberOfLines={1}>
-        {title}
-      </Text>
-      <Text className="text-[12px] text-muted-foreground" numberOfLines={1}>
+      <View className="flex-1">
+        <Text className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{kind}</Text>
+        <Text className="text-[18px] font-semibold leading-[24px]" numberOfLines={1}>
+          {title}
+        </Text>
+      </View>
+      <Text className="text-[14px] text-muted-foreground" numberOfLines={1}>
         {detail}
       </Text>
+      <SymbolView {...symbolProps("chevron.right")} size={16} tintColor={c.mutedForeground} />
     </Pressable>
   );
 }

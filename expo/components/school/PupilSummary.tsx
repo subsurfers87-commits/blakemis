@@ -32,10 +32,10 @@ export function PupilSummary({
 
   if (!pupil.data) {
     return (
-      <View style={contentContainerStyle}>
+      <ScrollView className="flex-1 bg-background" contentInsetAdjustmentBehavior="automatic" contentContainerStyle={contentContainerStyle}>
         {header}
         {pupil.problem ? <ErrorState problem={pupil.problem} what="this pupil's page" onRetry={pupil.reload} /> : <SkeletonRows />}
-      </View>
+      </ScrollView>
     );
   }
 

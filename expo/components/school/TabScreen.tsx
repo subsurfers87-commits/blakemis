@@ -1,5 +1,4 @@
-import { Platform, Pressable, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Pressable, View } from "react-native";
 
 import { useTabBarClearance } from "@/components/floating-tab-bar";
 import { Text } from "@/components/ui/Text";
@@ -7,11 +6,10 @@ import { readable } from "@/lib/layout";
 import { useMe } from "@/lib/me";
 import { cn } from "@/lib/utils";
 
-/** Padding for a tab's scroll content: the iPhone tab bar insets it itself; Android and Quick view do not. */
+/** Padding for a tab's scroll content. The top bar covers the top edge itself; the iPhone tab bar insets the bottom, Android and Quick view do not. */
 export function useTabPadding() {
-  const insets = useSafeAreaInsets();
   const clearance = useTabBarClearance();
-  return { ...readable, paddingTop: Platform.OS === "ios" ? 0 : insets.top, paddingBottom: clearance + 32 };
+  return { ...readable, paddingBottom: clearance + 32 };
 }
 
 /** For a parent with several children: which child the tab shows. */
