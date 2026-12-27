@@ -17,17 +17,19 @@ export function periodLabel(period: number): string {
   return PERIODS.find((p) => p.num === period)?.label ?? `P${period}`;
 }
 
-/** Morning sessions are marked "/", afternoon sessions "\", as on a paper register. */
-export function presentMark(period: number): MarkCode {
-  return period >= 5 ? "\\" : "/";
-}
-
-export const OTHER_MARKS: { code: MarkCode; label: string }[] = [
+/** Every register mark, in the order and words the website uses. */
+export const MARK_CODES: { code: MarkCode; label: string }[] = [
+  { code: "/", label: "Present (AM)" },
+  { code: "\\", label: "Present (PM)" },
+  { code: "L", label: "Late" },
+  { code: "N", label: "Absent - no reason yet" },
   { code: "I", label: "Illness" },
   { code: "M", label: "Medical appointment" },
-  { code: "C", label: "Authorised" },
+  { code: "C", label: "Authorised other" },
   { code: "E", label: "Excluded" },
 ];
+
+export const OTHER_MARKS = MARK_CODES.filter((m) => !["/", "\\", "L"].includes(m.code));
 
 export type MarkTone = "present" | "late" | "absent" | "authorised" | "none";
 
@@ -43,6 +45,10 @@ export function markTone(mark: string | null): MarkTone {
 export function toLoginEmail(login: string): string {
   const value = login.trim();
   return value.includes("@") ? value : `${value.toLowerCase()}@pupil.blakemis.local`;
+}
+
+export function initials(firstName: string, lastName: string): string {
+  return `${firstName[0] ?? ""}${lastName[0] ?? ""}`.toUpperCase();
 }
 
 const pad = (n: number) => String(n).padStart(2, "0");

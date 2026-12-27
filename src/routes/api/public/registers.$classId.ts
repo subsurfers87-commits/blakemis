@@ -18,17 +18,22 @@ export const Route = createFileRoute("/api/public/registers/$classId")({
           classCode: z.string(),
           subject: z.string(),
           room: z.string().nullable(),
+          teacherName: z.string().nullable().optional(),
           submitted: z.boolean(),
           pupils: z.array(RegisterPupilDto),
         }),
         handler: async ({ input, supabase }) => {
           const cls = await supabase
             .from("classes")
-            .select("class_code, subject, room_num")
+            .select("class_code, subject, room_num, teacher_id")
             .eq("id", input.classId)
             .maybeSingle();
           if (cls.error) throw cls.error;
           if (!cls.data) throw apiError(404, "Class not found");
+
+          const teacher = cls.data.teacher_id
+            ? await supabase.from("profiles").select("full_name").eq("id", cls.data.teacher_id).maybeSingle()
+            : null;
 
           const roster = await supabase
             .from("class_enrolments")
@@ -87,6 +92,7 @@ export const Route = createFileRoute("/api/public/registers/$classId")({
             classCode: cls.data.class_code,
             subject: cls.data.subject,
             room: cls.data.room_num,
+            teacherName: teacher?.data?.full_name ?? null,
             submitted: !!submission.data,
             pupils: pupils
               .sort((a, b) => a.last_name.localeCompare(b.last_name) || a.first_name.localeCompare(b.first_name))

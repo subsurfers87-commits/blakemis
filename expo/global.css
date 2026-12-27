@@ -20,6 +20,10 @@
     --destructive-foreground: 255 255 255;
     --success: 25 121 79;
     --success-foreground: 255 255 255;
+    --warning: 245 165 36;
+    --warning-foreground: 61 42 5;
+    --info: 42 127 196;
+    --info-foreground: 255 255 255;
     --border: 228 228 230;
     --input: 238 238 239;
   }
@@ -39,6 +43,10 @@
     --destructive-foreground: 26 5 4;
     --success: 60 203 139;
     --success-foreground: 4 22 13;
+    --warning: 251 183 64;
+    --warning-foreground: 46 32 3;
+    --info: 88 166 232;
+    --info-foreground: 6 25 43;
     --border: 44 44 48;
     --input: 38 38 42;
   }

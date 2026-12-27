@@ -299,6 +299,16 @@
               }
             ]
           },
+          "teacherName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "submitted": {
             "type": "boolean"
           },
@@ -384,6 +394,102 @@
           "room",
           "submitted",
           "pupils"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "listBehaviour",
+      "method": "GET",
+      "path": "/api/public/behaviour",
+      "file": "src/routes/api/public/behaviour.ts",
+      "summary": "The latest praise points and incidents the caller may see, for everyone or one pupil.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "pupilId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        }
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                },
+                "pupilId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                },
+                "pupilName": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "Positive",
+                    "Negative"
+                  ]
+                },
+                "points": {
+                  "type": "number"
+                },
+                "category": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "notes": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
+                }
+              },
+              "required": [
+                "id",
+                "pupilId",
+                "pupilName",
+                "type",
+                "points",
+                "category",
+                "notes",
+                "createdAt"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "events"
         ],
         "additionalProperties": false
       }
@@ -540,6 +646,184 @@
       }
     },
     {
+      "name": "listMyTimetable",
+      "method": "GET",
+      "path": "/api/public/timetable",
+      "file": "src/routes/api/public/timetable.ts",
+      "summary": "The weekly lessons of the classes the caller teaches.",
+      "public": false,
+      "input": null,
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "slots": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                },
+                "dayOfWeek": {
+                  "type": "number"
+                },
+                "period": {
+                  "type": "number"
+                },
+                "classCode": {
+                  "type": "string"
+                },
+                "subject": {
+                  "type": "string"
+                },
+                "room": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "classId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                }
+              },
+              "required": [
+                "id",
+                "dayOfWeek",
+                "period",
+                "classCode",
+                "subject",
+                "room",
+                "classId"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "slots"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "logBehaviour",
+      "method": "POST",
+      "path": "/api/public/behaviour",
+      "file": "src/routes/api/public/behaviour.ts",
+      "summary": "Records praise points or an incident for one pupil. Staff only.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "pupilId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "Positive",
+              "Negative"
+            ]
+          },
+          "points": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20
+          },
+          "category": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "pupilId",
+          "type",
+          "points"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "pupilId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "pupilName": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "Positive",
+              "Negative"
+            ]
+          },
+          "points": {
+            "type": "number"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
+          }
+        },
+        "required": [
+          "id",
+          "pupilId",
+          "pupilName",
+          "type",
+          "points",
+          "category",
+          "notes",
+          "createdAt"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "saveRegister",
       "method": "PUT",
       "path": "/api/public/registers/$classId",
@@ -626,19 +910,90 @@
         ],
         "additionalProperties": false
       }
+    },
+    {
+      "name": "searchPupils",
+      "method": "GET",
+      "path": "/api/public/pupil-search",
+      "file": "src/routes/api/public/pupil-search.ts",
+      "summary": "Up to 20 pupils the caller may see whose name matches the words typed.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          }
+        },
+        "required": [
+          "query"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "pupils": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                },
+                "firstName": {
+                  "type": "string"
+                },
+                "lastName": {
+                  "type": "string"
+                },
+                "yearGroup": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "firstName",
+                "lastName",
+                "yearGroup"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "pupils"
+        ],
+        "additionalProperties": false
+      }
     }
   ],
   "sources": {
     "expo/lib/lovable-api-version.ts": "sha256:bbc28bb4d07a1e7199dd69f190bbfaac8cdd318c897aebaf1647153f5536ce16",
     "src/lib/api-auth.server.ts": "sha256:d021271dc0a50f3a082f494753c2dd8256bb6a0cfd2b501dc6c5830a55d4ea14",
     "src/lib/api-route.ts": "sha256:329612f84a59df70d8ffd91640bb35d99fb8adaab52d1a785ce5b2f804d4ad9c",
-    "src/lib/api-schemas/school.ts": "sha256:16f1396178cd3896d6905c3b26be4406f79dfecc76dc3fc62735dcb36556bcc1",
+    "src/lib/api-schemas/school.ts": "sha256:2d03ad86a3a2abbecd97ab32cb37935782490df28b7b7909b8afcbf57099a94c",
     "src/lib/supabase-auth-api.server.ts": "sha256:c86f204e028cd834405e3e73045f139f12f423650c89774eb2a4857ccac9904e",
+    "src/routes/api/public/behaviour.ts": "sha256:0d7a948ac9455f0295a3ff7f37fdfc797b9ef6134434bdf1cf393e003b9ea007",
     "src/routes/api/public/classes.ts": "sha256:272a2991b64df2764d1f1a2d0a7869688fcdd58dfbc9dad5c3033f8711877db4",
     "src/routes/api/public/lessons.ts": "sha256:058d50dcf7f619e69bea8d6bb627636eb2cfb710b96a659cb884d2a199acba5b",
     "src/routes/api/public/me.ts": "sha256:f044365d92978c22a8a66be46829d89169c8f23b6d60fe85f847e6a3f38217a2",
+    "src/routes/api/public/pupil-search.ts": "sha256:d5316cd6cb8af2254e59b0abfd633da3984a64e843ea7c306a03345a4c8f297e",
     "src/routes/api/public/pupils.$pupilId.ts": "sha256:c7990ca1a4bdfec0af50757bf596da5fd3cf9d0419e73a466b2b76ac63429d1e",
-    "src/routes/api/public/registers.$classId.ts": "sha256:36b5fe8fc6d7088109faa2c19d4ed73c85c0c9e182ecc10e973cd5ea7e262c5c",
+    "src/routes/api/public/registers.$classId.ts": "sha256:62ac1265f505303b046e709d0ebf747a2db4e6bea98696a7878e5d2cc07c3876",
+    "src/routes/api/public/timetable.ts": "sha256:2a95df2d2f1088ab4205591fbb0f580a331e4caf12ecb4de17872c14c4ca4299",
     "src/routes/api/public/version.ts": "sha256:a0e9680baf0700f6716d068920d21c470034b70aa4461ab38f1d02f25bf5c49b"
   }
 }

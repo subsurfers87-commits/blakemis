@@ -57,3 +57,22 @@ export const LessonDto = z.object({
   period: z.number(),
   submitted: z.boolean(),
 });
+
+export const BehaviourEventDto = z.object({
+  id: z.uuid(),
+  pupilId: z.uuid(),
+  pupilName: z.string(),
+  type: z.enum(["Positive", "Negative"]),
+  /** Always a whole number above zero; `type` says whether it adds or takes away. */
+  points: z.number(),
+  category: z.string().nullable(),
+  notes: z.string().nullable(),
+  createdAt: z.iso.datetime({ offset: true }),
+});
+
+export const PupilMatchDto = z.object({
+  id: z.uuid(),
+  firstName: z.string(),
+  lastName: z.string(),
+  yearGroup: z.string().nullable(),
+});

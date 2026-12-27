@@ -6,6 +6,35 @@ export { ApiError } from "./lovable-api";
 
 setTokenProvider(getAccessToken);
 
+// An enum value in a response that this build was not generated with reaches screens as this literal.
+export const UNKNOWN_ENUM_VALUE = "__unknown__";
+
+interface EnumShape {
+  enum?: unknown[];
+  props?: Record<string, EnumShape>;
+  items?: EnumShape;
+  anyOf?: Record<string, EnumShape>;
+}
+
+function _knownEnums(value: unknown, shape: EnumShape): unknown {
+  if (shape.enum) return shape.enum.includes(value) ? value : UNKNOWN_ENUM_VALUE;
+  if (shape.anyOf) {
+    const branch = shape.anyOf[value === null ? "null" : Array.isArray(value) ? "array" : typeof value];
+    return branch ? _knownEnums(value, branch) : value;
+  }
+  if (Array.isArray(value)) {
+    const items = shape.items;
+    return items ? value.map((item) => _knownEnums(item, items)) : value;
+  }
+  if (value !== null && typeof value === "object" && shape.props) {
+    const record = value as Record<string, unknown>;
+    for (const [key, prop] of Object.entries(shape.props)) {
+      if (Object.prototype.hasOwnProperty.call(record, key)) record[key] = _knownEnums(record[key], prop);
+    }
+  }
+  return value;
+}
+
 export interface GetMeOutput {
   fullName: string;
   isStaff: boolean;
@@ -64,6 +93,7 @@ export interface GetRegisterOutput {
   classCode: string;
   subject: string;
   room: string | null;
+  teacherName?: string | null;
   submitted: boolean;
   pupils: {
     id: string;
@@ -83,6 +113,26 @@ export interface GetRegisterOutput {
 export function getRegister(input: GetRegisterInput): Promise<GetRegisterOutput> {
   const { classId, ...rest } = input;
   return api.get<GetRegisterOutput>(`/api/public/registers/${encodeURIComponent(String(classId))}` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
+}
+
+export interface ListBehaviourInput {
+  pupilId?: string;
+}
+export interface ListBehaviourOutput {
+  events: {
+    id: string;
+    pupilId: string;
+    pupilName: string;
+    type: "Positive" | "Negative" | "__unknown__";
+    points: number;
+    category: string | null;
+    notes: string | null;
+    createdAt: string;
+  }[];
+}
+/** The latest praise points and incidents the caller may see, for everyone or one pupil. */
+export function listBehaviour(input: ListBehaviourInput = {}): Promise<ListBehaviourOutput> {
+  return api.get<ListBehaviourOutput>(`/api/public/behaviour` + "?input=" + encodeURIComponent(JSON.stringify(input))).then((data) => _knownEnums(data, {"props":{"events":{"items":{"props":{"type":{"enum":["Positive","Negative"]}}}}}}) as ListBehaviourOutput);
 }
 
 export interface ListClassesOutput {
@@ -119,6 +169,44 @@ export function listLessons(input: ListLessonsInput): Promise<ListLessonsOutput>
   return api.get<ListLessonsOutput>(`/api/public/lessons` + "?input=" + encodeURIComponent(JSON.stringify(input)));
 }
 
+export interface ListMyTimetableOutput {
+  slots: {
+    id: string;
+    dayOfWeek: number;
+    period: number;
+    classCode: string;
+    subject: string;
+    room: string | null;
+    classId: string;
+  }[];
+}
+/** The weekly lessons of the classes the caller teaches. */
+export function listMyTimetable(): Promise<ListMyTimetableOutput> {
+  return api.get<ListMyTimetableOutput>(`/api/public/timetable`);
+}
+
+export interface LogBehaviourInput {
+  pupilId: string;
+  type: "Positive" | "Negative";
+  points: number;
+  category?: string;
+  notes?: string;
+}
+export interface LogBehaviourOutput {
+  id: string;
+  pupilId: string;
+  pupilName: string;
+  type: "Positive" | "Negative" | "__unknown__";
+  points: number;
+  category: string | null;
+  notes: string | null;
+  createdAt: string;
+}
+/** Records praise points or an incident for one pupil. Staff only. */
+export function logBehaviour(input: LogBehaviourInput): Promise<LogBehaviourOutput> {
+  return api.post<LogBehaviourOutput>(`/api/public/behaviour`, input).then((data) => _knownEnums(data, {"props":{"type":{"enum":["Positive","Negative"]}}}) as LogBehaviourOutput);
+}
+
 export interface SaveRegisterInput {
   classId: string;
   date: string;
@@ -141,4 +229,20 @@ export interface SaveRegisterOutput {
 export function saveRegister(input: SaveRegisterInput): Promise<SaveRegisterOutput> {
   const { classId, ...rest } = input;
   return api.put<SaveRegisterOutput>(`/api/public/registers/${encodeURIComponent(String(classId))}`, rest);
+}
+
+export interface SearchPupilsInput {
+  query: string;
+}
+export interface SearchPupilsOutput {
+  pupils: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    yearGroup: string | null;
+  }[];
+}
+/** Up to 20 pupils the caller may see whose name matches the words typed. */
+export function searchPupils(input: SearchPupilsInput): Promise<SearchPupilsOutput> {
+  return api.get<SearchPupilsOutput>(`/api/public/pupil-search` + "?input=" + encodeURIComponent(JSON.stringify(input)));
 }

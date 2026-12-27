@@ -18,6 +18,7 @@ import { platformStackOptions } from "../components/native/stackOptions";
 import { OSBridge } from "../components/os/OSBridge";
 import { ExpandHost } from "../components/ui/ExpandCard";
 import { ReduceMotionSync, useEntranceReady } from "../lib/motion";
+import { MeProvider } from "../lib/me";
 import { useSession } from "../lib/supabase-auth";
 import { navigationThemes, useAppColorScheme, useThemeColors } from "../lib/theme";
 import { ToastHost } from "../components/ui/Toast";
@@ -93,6 +94,7 @@ export default function RootLayout() {
                 <StatusBar style="auto" />
                 <ExpandHost>
                   <LovableApiGate>
+                    <MeProvider userId={session?.user.id ?? null}>
                     <Stack
                       screenOptions={{
                         headerShown: false,
@@ -103,15 +105,17 @@ export default function RootLayout() {
                       }}
                     >
                       <Stack.Protected guard={signedIn}>
-                        <Stack.Screen name="index" options={{ headerShown: true, title: "Today", headerLargeTitleEnabled: true }} />
+                        <Stack.Screen name="(tabs)" />
                         <Stack.Screen name="classes" options={{ headerShown: true, title: "Classes" }} />
                         <Stack.Screen name="register/[classId]" options={{ headerShown: true, title: "Register" }} />
                         <Stack.Screen name="pupil/[pupilId]" options={{ headerShown: true, title: "Pupil" }} />
+                        <Stack.Screen name="behaviour-new" options={{ headerShown: true, title: "Log behaviour" }} />
                       </Stack.Protected>
                       <Stack.Protected guard={!signedIn}>
                         <Stack.Screen name="sign-in" />
                       </Stack.Protected>
                     </Stack>
+                    </MeProvider>
                   </LovableApiGate>
                 </ExpandHost>
                 <ToastHost />
