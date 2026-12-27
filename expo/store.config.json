@@ -1,0 +1,36 @@
+{
+  "configVersion": 0,
+  "apple": {
+    "info": {
+      "en-US": {
+        "title": "BlakeMIS: School Register",
+        "subtitle": "Homework, Behaviour, Timetable",
+        "description": "Run the school day from your phone.\n\nBlakeMIS gives teachers a fast way to take the register, set homework, log behaviour and see the week ahead, all signed in with your school account.\n\nTake the register in a few taps. Open any of your classes, mark pupils and save. Attendance for the day appears on your home screen as marks are saved.\n\nSet homework for a class and it shows on the homework planner that pupils and parents see.\n\nLog behaviour as it happens. Positive points add to the house total and negatives subtract, and the inter-house leaderboard shows how each house is doing. You can also record an after-school detention.\n\nSee your lessons for today at a glance, then check the timetable for the week of a class or a student.\n\nKeep your account secure with a password change option and Face ID or fingerprint sign-in, set up in your phone's settings.\n\nBlakeMIS works with your school account. Classes are created on the BlakeMIS website.",
+        "keywords": [
+          "attendance",
+          "teacher",
+          "pupil",
+          "student",
+          "class",
+          "lesson",
+          "house",
+          "points",
+          "detention",
+          "planner",
+          "parent",
+          "marks"
+        ],
+        "promoText": ""
+      }
+    }
+  },
+  "play": {
+    "info": {
+      "en-US": {
+        "title": "BlakeMIS: School Register",
+        "shortDescription": "Registers, homework, behaviour and timetables for teachers, pupils and parents.",
+        "fullDescription": "BlakeMIS is a school management app that puts the daily routine of a teacher in one place. Sign in with your school account and see what is on today.\n\nTake the register for any of your classes in a few taps. Attendance for the day is counted as marks are saved from class registers, so the home screen always reflects the latest picture.\n\nSet homework for a class and it appears on the homework planner that pupils and parents can see. Each homework item opens to show the students enrolled in the class.\n\nRecord behaviour events as they happen. Positive points add to the house total, while negative points subtract. The inter-house leaderboard shows how every house is placing, and a detention form covers after-school sessions.\n\nThe home screen lists your lessons today, and the timetable lets you browse the week for a class or an individual student. If something fails to load, pull down to try again.\n\nSecurity matters in a school setting. You can change your password from your profile and use Face ID or a fingerprint on supported phones once it is set up in the device settings.\n\nA few things to know: classes are created on the BlakeMIS website first, and an account from your school is needed to sign in. Once you are in, registers, homework, house points, detentions and timetables are all within reach."
+      }
+    }
+  }
+}
