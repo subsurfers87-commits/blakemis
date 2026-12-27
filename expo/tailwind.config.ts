@@ -25,6 +25,7 @@ export default {
         success: { DEFAULT: semantic("success"), foreground: semantic("success-foreground") },
         warning: { DEFAULT: semantic("warning"), foreground: semantic("warning-foreground") },
         info: { DEFAULT: semantic("info"), foreground: semantic("info-foreground") },
+        accent: { DEFAULT: semantic("accent"), foreground: semantic("accent-foreground") },
         border: semantic("border"),
         input: semantic("input"),
       },

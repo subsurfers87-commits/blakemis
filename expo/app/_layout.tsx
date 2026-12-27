@@ -107,9 +107,12 @@ export default function RootLayout() {
                       <Stack.Protected guard={signedIn}>
                         <Stack.Screen name="(tabs)" />
                         <Stack.Screen name="classes" options={{ headerShown: true, title: "Classes" }} />
-                        <Stack.Screen name="register/[classId]" options={{ headerShown: true, title: "Register" }} />
+                        <Stack.Screen name="register/[classId]" options={{ headerShown: true, title: "Take Register" }} />
                         <Stack.Screen name="pupil/[pupilId]" options={{ headerShown: true, title: "Pupil" }} />
-                        <Stack.Screen name="behaviour-new" options={{ headerShown: true, title: "Log behaviour" }} />
+                        <Stack.Screen name="behaviour-new" options={{ headerShown: true, title: "Log behaviour event" }} />
+                        <Stack.Screen name="homework-new" options={{ headerShown: true, title: "New assignment" }} />
+                        <Stack.Screen name="homework/[id]" options={{ headerShown: true, title: "Homework" }} />
+                        <Stack.Screen name="profile" options={{ headerShown: true, title: "My profile" }} />
                       </Stack.Protected>
                       <Stack.Protected guard={!signedIn}>
                         <Stack.Screen name="sign-in" />

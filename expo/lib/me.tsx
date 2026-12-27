@@ -23,7 +23,7 @@ export function MeProvider({ userId, children }: { userId: string | null; childr
   const value = useMemo<MeState>(() => {
     const own = me?.pupilId ?? null;
     const child = me?.children.find((k) => k.id === chosen)?.id ?? me?.children[0]?.id ?? null;
-    return { me, problem: loaded.problem, reload: loaded.reload, pupilId: own ?? child, choosePupil: setChosen };
+    return { me, problem: loaded.problem, reload: me ? loaded.refresh : loaded.reload, pupilId: own ?? child, choosePupil: setChosen };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [me, loaded.problem, chosen]);
 

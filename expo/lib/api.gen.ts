@@ -35,6 +35,83 @@ function _knownEnums(value: unknown, shape: EnumShape): unknown {
   return value;
 }
 
+export interface CreateHomeworkInput {
+  classId: string;
+  title: string;
+  description?: string;
+  issueDate: string;
+  dueDate: string;
+  durationMins?: number;
+  maxMarks?: number;
+  resourceUrl?: string;
+}
+export interface CreateHomeworkOutput {
+  id: string;
+  classId: string;
+  classCode: string;
+  title: string;
+  description: string | null;
+  issueDate: string;
+  dueDate: string;
+  durationMins: number | null;
+  maxMarks: number | null;
+  resourceUrl: string | null;
+}
+/** Sets homework for a class. Staff only. */
+export function createHomework(input: CreateHomeworkInput): Promise<CreateHomeworkOutput> {
+  return api.post<CreateHomeworkOutput>(`/api/public/homework`, input);
+}
+
+export interface GetDashboardInput {
+  date: string;
+}
+export interface GetDashboardOutput {
+  pupilsOnRoll: number;
+  classes: number;
+  detentionsToday: number;
+  marksToday: number;
+  presentToday: number;
+  houses: {
+    house: string;
+    points: number;
+  }[];
+}
+/** The school at a glance on one date: counts, attendance marks and the house table. */
+export function getDashboard(input: GetDashboardInput): Promise<GetDashboardOutput> {
+  return api.get<GetDashboardOutput>(`/api/public/dashboard` + "?input=" + encodeURIComponent(JSON.stringify(input)));
+}
+
+export interface GetHomeworkInput {
+  id: string;
+}
+export interface GetHomeworkOutput {
+  homework: {
+    id: string;
+    classId: string;
+    classCode: string;
+    title: string;
+    description: string | null;
+    issueDate: string;
+    dueDate: string;
+    durationMins: number | null;
+    maxMarks: number | null;
+    resourceUrl: string | null;
+  };
+  pupils: {
+    pupilId: string;
+    firstName: string;
+    lastName: string;
+    status: "Pending" | "Submitted" | "Late" | "Graded" | "__unknown__";
+    grade: number | null;
+    feedback: string | null;
+  }[];
+}
+/** One piece of homework with the class's pupils and where each one is with it. */
+export function getHomework(input: GetHomeworkInput): Promise<GetHomeworkOutput> {
+  const { id, ...rest } = input;
+  return api.get<GetHomeworkOutput>(`/api/public/homework/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest))).then((data) => _knownEnums(data, {"props":{"pupils":{"items":{"props":{"status":{"enum":["Pending","Submitted","Late","Graded"]}}}}}}) as GetHomeworkOutput);
+}
+
 export interface GetMeOutput {
   fullName: string;
   isStaff: boolean;
@@ -50,6 +127,17 @@ export interface GetMeOutput {
 /** Who is signed in, what they may do, and the pupils linked to them. */
 export function getMe(): Promise<GetMeOutput> {
   return api.get<GetMeOutput>(`/api/public/me`);
+}
+
+export interface GetProfileOutput {
+  fullName: string;
+  email: string | null;
+  department: string | null;
+  roles: string[];
+}
+/** The caller's own name, department and roles. */
+export function getProfile(): Promise<GetProfileOutput> {
+  return api.get<GetProfileOutput>(`/api/public/profile`);
 }
 
 export interface GetPupilSummaryInput {
@@ -123,11 +211,16 @@ export interface ListBehaviourOutput {
     id: string;
     pupilId: string;
     pupilName: string;
+    house?: string | null;
     type: "Positive" | "Negative" | "__unknown__";
     points: number;
     category: string | null;
     notes: string | null;
     createdAt: string;
+  }[];
+  houses?: {
+    house: string;
+    points: number;
   }[];
 }
 /** The latest praise points and incidents the caller may see, for everyone or one pupil. */
@@ -148,6 +241,33 @@ export interface ListClassesOutput {
 /** Classes the caller may see, their own first. */
 export function listClasses(): Promise<ListClassesOutput> {
   return api.get<ListClassesOutput>(`/api/public/classes`);
+}
+
+export interface ListHomeworkInput {
+  pupilId?: string;
+}
+export interface ListHomeworkOutput {
+  homework: {
+    id: string;
+    classId: string;
+    classCode: string;
+    title: string;
+    description: string | null;
+    issueDate: string;
+    dueDate: string;
+    durationMins: number | null;
+    maxMarks: number | null;
+    resourceUrl: string | null;
+    mine?: {
+      status: "Pending" | "Submitted" | "Late" | "Graded" | "__unknown__";
+      grade: number | null;
+      feedback: string | null;
+    };
+  }[];
+}
+/** Homework the caller may see, soonest due first; with one pupil's progress when a pupil is named. */
+export function listHomework(input: ListHomeworkInput = {}): Promise<ListHomeworkOutput> {
+  return api.get<ListHomeworkOutput>(`/api/public/homework` + "?input=" + encodeURIComponent(JSON.stringify(input))).then((data) => _knownEnums(data, {"props":{"homework":{"items":{"props":{"mine":{"props":{"status":{"enum":["Pending","Submitted","Late","Graded"]}}}}}}}}) as ListHomeworkOutput);
 }
 
 export interface ListLessonsInput {
@@ -196,6 +316,7 @@ export interface LogBehaviourOutput {
   id: string;
   pupilId: string;
   pupilName: string;
+  house?: string | null;
   type: "Positive" | "Negative" | "__unknown__";
   points: number;
   category: string | null;
@@ -205,6 +326,25 @@ export interface LogBehaviourOutput {
 /** Records praise points or an incident for one pupil. Staff only. */
 export function logBehaviour(input: LogBehaviourInput): Promise<LogBehaviourOutput> {
   return api.post<LogBehaviourOutput>(`/api/public/behaviour`, input).then((data) => _knownEnums(data, {"props":{"type":{"enum":["Positive","Negative"]}}}) as LogBehaviourOutput);
+}
+
+export interface SaveHomeworkProgressInput {
+  id: string;
+  pupilId: string;
+  status: "Pending" | "Submitted" | "Late" | "Graded";
+  grade: number | null;
+  feedback: string | null;
+}
+export interface SaveHomeworkProgressOutput {
+  pupilId: string;
+  status: "Pending" | "Submitted" | "Late" | "Graded" | "__unknown__";
+  grade: number | null;
+  feedback: string | null;
+}
+/** Records one pupil's status, grade and feedback for a piece of homework. Staff only. */
+export function saveHomeworkProgress(input: SaveHomeworkProgressInput): Promise<SaveHomeworkProgressOutput> {
+  const { id, ...rest } = input;
+  return api.put<SaveHomeworkProgressOutput>(`/api/public/homework/${encodeURIComponent(String(id))}`, rest).then((data) => _knownEnums(data, {"props":{"status":{"enum":["Pending","Submitted","Late","Graded"]}}}) as SaveHomeworkProgressOutput);
 }
 
 export interface SaveRegisterInput {
@@ -245,4 +385,17 @@ export interface SearchPupilsOutput {
 /** Up to 20 pupils the caller may see whose name matches the words typed. */
 export function searchPupils(input: SearchPupilsInput): Promise<SearchPupilsOutput> {
   return api.get<SearchPupilsOutput>(`/api/public/pupil-search` + "?input=" + encodeURIComponent(JSON.stringify(input)));
+}
+
+export interface UpdateProfileInput {
+  fullName: string;
+  department?: string;
+}
+export interface UpdateProfileOutput {
+  fullName: string;
+  department: string | null;
+}
+/** Changes the caller's own name and department. */
+export function updateProfile(input: UpdateProfileInput): Promise<UpdateProfileOutput> {
+  return api.put<UpdateProfileOutput>(`/api/public/profile`, input);
 }

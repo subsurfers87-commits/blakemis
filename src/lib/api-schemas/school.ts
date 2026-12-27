@@ -62,6 +62,7 @@ export const BehaviourEventDto = z.object({
   id: z.uuid(),
   pupilId: z.uuid(),
   pupilName: z.string(),
+  house: z.string().nullable().optional(),
   type: z.enum(["Positive", "Negative"]),
   /** Always a whole number above zero; `type` says whether it adds or takes away. */
   points: z.number(),
@@ -75,4 +76,30 @@ export const PupilMatchDto = z.object({
   firstName: z.string(),
   lastName: z.string(),
   yearGroup: z.string().nullable(),
+});
+
+export const HouseTotalDto = z.object({ house: z.string(), points: z.number() });
+
+export const HomeworkDto = z.object({
+  id: z.uuid(),
+  classId: z.uuid(),
+  classCode: z.string(),
+  title: z.string(),
+  description: z.string().nullable(),
+  issueDate: IsoDate,
+  dueDate: IsoDate,
+  durationMins: z.number().nullable(),
+  maxMarks: z.number().nullable(),
+  resourceUrl: z.string().nullable(),
+});
+
+export const HomeworkStatus = z.enum(["Pending", "Submitted", "Late", "Graded"]);
+
+export const HomeworkPupilDto = z.object({
+  pupilId: z.uuid(),
+  firstName: z.string(),
+  lastName: z.string(),
+  status: HomeworkStatus,
+  grade: z.number().nullable(),
+  feedback: z.string().nullable(),
 });

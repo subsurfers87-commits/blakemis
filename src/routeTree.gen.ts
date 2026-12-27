@@ -31,11 +31,15 @@ import { Route as AuthenticatedTimetableRouteImport } from './routes/_authentica
 import { Route as AuthenticatedStudentsStudentIdRouteImport } from './routes/_authenticated/students_.$studentId'
 import { Route as ApiPublicBehaviourRouteImport } from './routes/api/public/behaviour'
 import { Route as ApiPublicClassesRouteImport } from './routes/api/public/classes'
+import { Route as ApiPublicDashboardRouteImport } from './routes/api/public/dashboard'
+import { Route as ApiPublicHomeworkRouteImport } from './routes/api/public/homework'
 import { Route as ApiPublicLessonsRouteImport } from './routes/api/public/lessons'
 import { Route as ApiPublicMeRouteImport } from './routes/api/public/me'
+import { Route as ApiPublicProfileRouteImport } from './routes/api/public/profile'
 import { Route as ApiPublicPupilSearchRouteImport } from './routes/api/public/pupil-search'
 import { Route as ApiPublicTimetableRouteImport } from './routes/api/public/timetable'
 import { Route as ApiPublicVersionRouteImport } from './routes/api/public/version'
+import { Route as ApiPublicHomeworkIdRouteImport } from './routes/api/public/homework.$id'
 import { Route as ApiPublicPupilsPupilIdRouteImport } from './routes/api/public/pupils.$pupilId'
 import { Route as ApiPublicRegistersClassIdRouteImport } from './routes/api/public/registers.$classId'
 
@@ -149,6 +153,16 @@ const ApiPublicClassesRoute = ApiPublicClassesRouteImport.update({
   path: '/api/public/classes',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicDashboardRoute = ApiPublicDashboardRouteImport.update({
+  id: '/api/public/dashboard',
+  path: '/api/public/dashboard',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicHomeworkRoute = ApiPublicHomeworkRouteImport.update({
+  id: '/api/public/homework',
+  path: '/api/public/homework',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicLessonsRoute = ApiPublicLessonsRouteImport.update({
   id: '/api/public/lessons',
   path: '/api/public/lessons',
@@ -157,6 +171,11 @@ const ApiPublicLessonsRoute = ApiPublicLessonsRouteImport.update({
 const ApiPublicMeRoute = ApiPublicMeRouteImport.update({
   id: '/api/public/me',
   path: '/api/public/me',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicProfileRoute = ApiPublicProfileRouteImport.update({
+  id: '/api/public/profile',
+  path: '/api/public/profile',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicPupilSearchRoute = ApiPublicPupilSearchRouteImport.update({
@@ -173,6 +192,11 @@ const ApiPublicVersionRoute = ApiPublicVersionRouteImport.update({
   id: '/api/public/version',
   path: '/api/public/version',
   getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicHomeworkIdRoute = ApiPublicHomeworkIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => ApiPublicHomeworkRoute,
 } as any)
 const ApiPublicPupilsPupilIdRoute = ApiPublicPupilsPupilIdRouteImport.update({
   id: '/api/public/pupils/$pupilId',
@@ -208,11 +232,15 @@ export interface FileRoutesByFullPath {
   '/students/$studentId': typeof AuthenticatedStudentsStudentIdRoute
   '/api/public/behaviour': typeof ApiPublicBehaviourRoute
   '/api/public/classes': typeof ApiPublicClassesRoute
+  '/api/public/dashboard': typeof ApiPublicDashboardRoute
+  '/api/public/homework': typeof ApiPublicHomeworkRouteWithChildren
   '/api/public/lessons': typeof ApiPublicLessonsRoute
   '/api/public/me': typeof ApiPublicMeRoute
+  '/api/public/profile': typeof ApiPublicProfileRoute
   '/api/public/pupil-search': typeof ApiPublicPupilSearchRoute
   '/api/public/timetable': typeof ApiPublicTimetableRoute
   '/api/public/version': typeof ApiPublicVersionRoute
+  '/api/public/homework/$id': typeof ApiPublicHomeworkIdRoute
   '/api/public/pupils/$pupilId': typeof ApiPublicPupilsPupilIdRoute
   '/api/public/registers/$classId': typeof ApiPublicRegistersClassIdRoute
 }
@@ -238,11 +266,15 @@ export interface FileRoutesByTo {
   '/students/$studentId': typeof AuthenticatedStudentsStudentIdRoute
   '/api/public/behaviour': typeof ApiPublicBehaviourRoute
   '/api/public/classes': typeof ApiPublicClassesRoute
+  '/api/public/dashboard': typeof ApiPublicDashboardRoute
+  '/api/public/homework': typeof ApiPublicHomeworkRouteWithChildren
   '/api/public/lessons': typeof ApiPublicLessonsRoute
   '/api/public/me': typeof ApiPublicMeRoute
+  '/api/public/profile': typeof ApiPublicProfileRoute
   '/api/public/pupil-search': typeof ApiPublicPupilSearchRoute
   '/api/public/timetable': typeof ApiPublicTimetableRoute
   '/api/public/version': typeof ApiPublicVersionRoute
+  '/api/public/homework/$id': typeof ApiPublicHomeworkIdRoute
   '/api/public/pupils/$pupilId': typeof ApiPublicPupilsPupilIdRoute
   '/api/public/registers/$classId': typeof ApiPublicRegistersClassIdRoute
 }
@@ -270,11 +302,15 @@ export interface FileRoutesById {
   '/_authenticated/students_/$studentId': typeof AuthenticatedStudentsStudentIdRoute
   '/api/public/behaviour': typeof ApiPublicBehaviourRoute
   '/api/public/classes': typeof ApiPublicClassesRoute
+  '/api/public/dashboard': typeof ApiPublicDashboardRoute
+  '/api/public/homework': typeof ApiPublicHomeworkRouteWithChildren
   '/api/public/lessons': typeof ApiPublicLessonsRoute
   '/api/public/me': typeof ApiPublicMeRoute
+  '/api/public/profile': typeof ApiPublicProfileRoute
   '/api/public/pupil-search': typeof ApiPublicPupilSearchRoute
   '/api/public/timetable': typeof ApiPublicTimetableRoute
   '/api/public/version': typeof ApiPublicVersionRoute
+  '/api/public/homework/$id': typeof ApiPublicHomeworkIdRoute
   '/api/public/pupils/$pupilId': typeof ApiPublicPupilsPupilIdRoute
   '/api/public/registers/$classId': typeof ApiPublicRegistersClassIdRoute
 }
@@ -302,11 +338,15 @@ export interface FileRouteTypes {
     | '/students/$studentId'
     | '/api/public/behaviour'
     | '/api/public/classes'
+    | '/api/public/dashboard'
+    | '/api/public/homework'
     | '/api/public/lessons'
     | '/api/public/me'
+    | '/api/public/profile'
     | '/api/public/pupil-search'
     | '/api/public/timetable'
     | '/api/public/version'
+    | '/api/public/homework/$id'
     | '/api/public/pupils/$pupilId'
     | '/api/public/registers/$classId'
   fileRoutesByTo: FileRoutesByTo
@@ -332,11 +372,15 @@ export interface FileRouteTypes {
     | '/students/$studentId'
     | '/api/public/behaviour'
     | '/api/public/classes'
+    | '/api/public/dashboard'
+    | '/api/public/homework'
     | '/api/public/lessons'
     | '/api/public/me'
+    | '/api/public/profile'
     | '/api/public/pupil-search'
     | '/api/public/timetable'
     | '/api/public/version'
+    | '/api/public/homework/$id'
     | '/api/public/pupils/$pupilId'
     | '/api/public/registers/$classId'
   id:
@@ -363,11 +407,15 @@ export interface FileRouteTypes {
     | '/_authenticated/students_/$studentId'
     | '/api/public/behaviour'
     | '/api/public/classes'
+    | '/api/public/dashboard'
+    | '/api/public/homework'
     | '/api/public/lessons'
     | '/api/public/me'
+    | '/api/public/profile'
     | '/api/public/pupil-search'
     | '/api/public/timetable'
     | '/api/public/version'
+    | '/api/public/homework/$id'
     | '/api/public/pupils/$pupilId'
     | '/api/public/registers/$classId'
   fileRoutesById: FileRoutesById
@@ -378,8 +426,11 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   ApiPublicBehaviourRoute: typeof ApiPublicBehaviourRoute
   ApiPublicClassesRoute: typeof ApiPublicClassesRoute
+  ApiPublicDashboardRoute: typeof ApiPublicDashboardRoute
+  ApiPublicHomeworkRoute: typeof ApiPublicHomeworkRouteWithChildren
   ApiPublicLessonsRoute: typeof ApiPublicLessonsRoute
   ApiPublicMeRoute: typeof ApiPublicMeRoute
+  ApiPublicProfileRoute: typeof ApiPublicProfileRoute
   ApiPublicPupilSearchRoute: typeof ApiPublicPupilSearchRoute
   ApiPublicTimetableRoute: typeof ApiPublicTimetableRoute
   ApiPublicVersionRoute: typeof ApiPublicVersionRoute
@@ -543,6 +594,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicClassesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/dashboard': {
+      id: '/api/public/dashboard'
+      path: '/api/public/dashboard'
+      fullPath: '/api/public/dashboard'
+      preLoaderRoute: typeof ApiPublicDashboardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/homework': {
+      id: '/api/public/homework'
+      path: '/api/public/homework'
+      fullPath: '/api/public/homework'
+      preLoaderRoute: typeof ApiPublicHomeworkRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/lessons': {
       id: '/api/public/lessons'
       path: '/api/public/lessons'
@@ -555,6 +620,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/me'
       fullPath: '/api/public/me'
       preLoaderRoute: typeof ApiPublicMeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/profile': {
+      id: '/api/public/profile'
+      path: '/api/public/profile'
+      fullPath: '/api/public/profile'
+      preLoaderRoute: typeof ApiPublicProfileRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/pupil-search': {
@@ -577,6 +649,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/public/version'
       preLoaderRoute: typeof ApiPublicVersionRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/api/public/homework/$id': {
+      id: '/api/public/homework/$id'
+      path: '/$id'
+      fullPath: '/api/public/homework/$id'
+      preLoaderRoute: typeof ApiPublicHomeworkIdRouteImport
+      parentRoute: typeof ApiPublicHomeworkRoute
     }
     '/api/public/pupils/$pupilId': {
       id: '/api/public/pupils/$pupilId'
@@ -638,14 +717,28 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
 const AuthenticatedRouteRouteWithChildren =
   AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
 
+interface ApiPublicHomeworkRouteChildren {
+  ApiPublicHomeworkIdRoute: typeof ApiPublicHomeworkIdRoute
+}
+
+const ApiPublicHomeworkRouteChildren: ApiPublicHomeworkRouteChildren = {
+  ApiPublicHomeworkIdRoute: ApiPublicHomeworkIdRoute,
+}
+
+const ApiPublicHomeworkRouteWithChildren =
+  ApiPublicHomeworkRoute._addFileChildren(ApiPublicHomeworkRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   ApiPublicBehaviourRoute: ApiPublicBehaviourRoute,
   ApiPublicClassesRoute: ApiPublicClassesRoute,
+  ApiPublicDashboardRoute: ApiPublicDashboardRoute,
+  ApiPublicHomeworkRoute: ApiPublicHomeworkRouteWithChildren,
   ApiPublicLessonsRoute: ApiPublicLessonsRoute,
   ApiPublicMeRoute: ApiPublicMeRoute,
+  ApiPublicProfileRoute: ApiPublicProfileRoute,
   ApiPublicPupilSearchRoute: ApiPublicPupilSearchRoute,
   ApiPublicTimetableRoute: ApiPublicTimetableRoute,
   ApiPublicVersionRoute: ApiPublicVersionRoute,

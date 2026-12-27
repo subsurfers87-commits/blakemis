@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import { Platform, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -15,23 +14,12 @@ export function useTabPadding() {
   return { ...readable, paddingTop: Platform.OS === "ios" ? 0 : insets.top, paddingBottom: clearance + 32 };
 }
 
-export function TabTitle({ title, right }: { title: string; right?: ReactNode }) {
-  return (
-    <View className="flex-row items-center gap-item px-margin pb-stack pt-item">
-      <Text accessibilityRole="header" className="flex-1 text-[34px] font-bold leading-[41px] tracking-tight" numberOfLines={1}>
-        {title}
-      </Text>
-      {right}
-    </View>
-  );
-}
-
 /** For a parent with several children: which child the tab shows. */
 export function ChildPicker() {
   const { me, pupilId, choosePupil } = useMe();
   if (!me || me.pupilId || me.children.length < 2) return null;
   return (
-    <View className="flex-row flex-wrap gap-stack px-margin pb-item" accessibilityRole="tablist">
+    <View className="flex-row flex-wrap gap-stack px-inset pt-inset" accessibilityRole="tablist">
       {me.children.map((child) => {
         const selected = child.id === pupilId;
         return (

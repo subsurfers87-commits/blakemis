@@ -1,199 +1,217 @@
-import { Stack, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { FlatList, Pressable, RefreshControl, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { FlatList, Pressable, RefreshControl, ScrollView, View } from "react-native";
 
-import { EmptyState, HeaderActions } from "@/components/native";
+import { EmptyState } from "@/components/native";
 import { PupilSummary } from "@/components/school/PupilSummary";
-import { ErrorState, PeriodCell, RowLine, SkeletonRows } from "@/components/school/States";
+import { Badge, PageHeader, Panel, TopBar } from "@/components/school/Shell";
+import { ErrorState, SkeletonRows } from "@/components/school/States";
+import { useTabPadding } from "@/components/school/TabScreen";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
-import { getMe, listLessons, type GetMeOutput, type ListLessonsOutput } from "@/lib/api.gen";
-import { readable } from "@/lib/layout";
+import { getDashboard, listLessons, type GetMeOutput } from "@/lib/api.gen";
+import { useMe } from "@/lib/me";
 import { isoDate, longDate, periodLabel } from "@/lib/school";
-import { signOut } from "@/lib/supabase-auth";
 import { symbolProps } from "@/lib/symbols";
 import { useThemeColors } from "@/lib/theme";
 import { useLoad } from "@/lib/use-load";
 
-type Lesson = ListLessonsOutput["lessons"][number];
 type Child = GetMeOutput["children"][number];
 
-export default function TodayScreen() {
-  const me = useLoad(getMe, []);
-
-  const title = !me.data ? "Today" : me.data.isStaff ? "Today" : me.data.pupilId || me.data.children.length === 1 ? "My school" : "My children";
-
-  return (
-    <View className="flex-1 bg-background">
-      <Stack.Screen options={{ title }} />
-      <HeaderActions
-        actions={[
-          {
-            icon: "person.circle",
-            label: "Account",
-            menu: [{ label: me.data?.fullName ? `Sign out ${me.data.fullName}` : "Sign out", onPress: () => void signOut() }],
-          },
-        ]}
-      />
-      {me.data ? (
-        me.data.isStaff ? (
-          <StaffToday />
-        ) : (
-          <FamilyHome me={me.data} />
-        )
-      ) : me.problem ? (
-        <ErrorState problem={me.problem} what="your account" onRetry={me.reload} />
-      ) : (
-        <SkeletonRows />
-      )}
-    </View>
-  );
+export default function HomeScreen() {
+  const { me } = useMe();
+  if (!me) return null;
+  return me.isStaff ? <StaffHome firstName={me.fullName.split(" ")[0] ?? ""} /> : <FamilyHome me={me} />;
 }
 
-function StaffToday() {
+function StaffHome({ firstName }: { firstName: string }) {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
+  const pad = useTabPadding();
   const c = useThemeColors();
   const date = isoDate(new Date());
+  const school = useLoad(() => getDashboard({ date }), [date], { onFocus: true });
   const lessons = useLoad(() => listLessons({ date }), [date], { onFocus: true });
+  const d = school.data;
   const rows = lessons.data?.lessons ?? [];
-  const left = rows.filter((l) => !l.submitted).length;
 
-  const headline = !lessons.data
-    ? " "
-    : rows.length === 0
-      ? "No lessons today"
-      : left === 0
-        ? "All registers submitted"
-        : left === 1
-          ? "1 register to take"
-          : `${left} registers to take`;
+  const stats: { label: string; value: number; icon: Parameters<typeof symbolProps>[0]; onPress?: () => void }[] = [
+    { label: "Students on roll", value: d?.pupilsOnRoll ?? 0, icon: "person.2" },
+    { label: "Teaching classes", value: d?.classes ?? 0, icon: "books.vertical", onPress: () => router.push("/classes") },
+    { label: "Detentions today", value: d?.detentionsToday ?? 0, icon: "clock" },
+    { label: "Marks recorded today", value: d?.marksToday ?? 0, icon: "flame", onPress: () => router.navigate("/register") },
+  ];
 
   return (
-    <FlatList
-      data={rows}
-      keyExtractor={(l) => l.id}
+    <ScrollView
+      className="flex-1 bg-background"
       contentInsetAdjustmentBehavior="automatic"
-      contentContainerStyle={{ ...readable, paddingBottom: insets.bottom + 32 }}
-      refreshControl={<RefreshControl refreshing={lessons.refreshing} onRefresh={lessons.refresh} tintColor={c.primary} />}
-      ListHeaderComponent={
-        <View className="gap-inline px-margin pb-inset pt-stack">
-          <Text className="text-[15px] text-muted-foreground">{longDate(date)}</Text>
-          <Text
-            accessibilityRole="header"
-            className={left === 0 && rows.length > 0 ? "text-[22px] font-bold text-success" : "text-[22px] font-bold"}
-          >
-            {headline}
-          </Text>
-        </View>
-      }
-      ItemSeparatorComponent={RowLine}
-      renderItem={({ item }) => (
-        <LessonRow
-          lesson={item}
-          onPress={() =>
-            router.push({
-              pathname: "/register/[classId]",
-              params: { classId: item.classId, period: String(item.period), date },
-            })
-          }
+      contentContainerStyle={pad}
+      refreshControl={
+        <RefreshControl
+          refreshing={school.refreshing}
+          onRefresh={() => {
+            school.refresh();
+            lessons.refresh();
+          }}
+          tintColor={c.primary}
         />
-      )}
-      ListEmptyComponent={
-        lessons.loading ? (
-          <SkeletonRows />
-        ) : lessons.problem ? (
-          <ErrorState problem={lessons.problem} what="today's lessons" onRetry={lessons.reload} />
-        ) : (
-          <Text className="px-margin text-[17px] text-muted-foreground">
-            Nothing is timetabled for you today. You can still take a register for any class.
-          </Text>
-        )
       }
-      ListFooterComponent={
-        lessons.data ? (
-          <View className="px-margin pt-group">
-            <Button variant="tinted" onPress={() => router.push("/classes")}>
-              {rows.length === 0 ? "Choose a class" : "All classes"}
-            </Button>
-          </View>
-        ) : undefined
-      }
-    />
-  );
-}
-
-function LessonRow({ lesson, onPress }: { lesson: Lesson; onPress: () => void }) {
-  const c = useThemeColors();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${periodLabel(lesson.period)}, ${lesson.classCode}, ${lesson.subject}, ${lesson.submitted ? "register submitted" : "register to take"}`}
-      onPress={onPress}
-      className="min-h-[72px] flex-row items-center gap-item px-margin py-item active:bg-secondary"
     >
-      <PeriodCell period={lesson.period} done={lesson.submitted} />
-      <View className="flex-1 gap-inline">
-        <Text className="text-[17px] font-semibold" numberOfLines={1}>
-          {lesson.classCode}
-        </Text>
-        <Text className="text-[15px] text-muted-foreground" numberOfLines={1}>
-          {lesson.room ? `${lesson.subject}, room ${lesson.room}` : lesson.subject}
-        </Text>
-      </View>
-      {lesson.submitted ? (
-        <SymbolView {...symbolProps("checkmark.circle")} size={24} tintColor={c.success} />
+      <TopBar />
+      <PageHeader
+        title={firstName ? `Good day, ${firstName}` : "Good day"}
+        subtitle={`${longDate(date)} ${date.slice(0, 4)}`}
+        action={<Button onPress={() => router.navigate("/register")}>Take register</Button>}
+      />
+
+      {school.problem && !d ? (
+        <ErrorState problem={school.problem} what="today's figures" onRetry={school.reload} />
       ) : (
-        <SymbolView {...symbolProps("chevron.right")} size={18} tintColor={c.mutedForeground} />
+        <View className="gap-inset p-inset">
+          <View className="flex-row flex-wrap gap-item">
+            {stats.map((s) => {
+              const body = (
+                <>
+                  <View className="flex-row items-start gap-stack">
+                    <Text className="flex-1 text-[12px] font-medium uppercase tracking-wide text-muted-foreground">{s.label}</Text>
+                    <SymbolView {...symbolProps(s.icon)} size={16} tintColor={c.primary} />
+                  </View>
+                  <Text className="pt-stack text-[24px] font-semibold leading-[30px]" style={{ fontVariant: ["tabular-nums"] }}>
+                    {d ? String(s.value) : "–"}
+                  </Text>
+                </>
+              );
+              return s.onPress ? (
+                <Pressable
+                  key={s.label}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${s.label}: ${s.value}`}
+                  onPress={s.onPress}
+                  className="min-w-[140px] flex-1 basis-[45%] rounded-control border border-border bg-card p-inset active:border-primary"
+                >
+                  {body}
+                </Pressable>
+              ) : (
+                <Panel key={s.label} className="min-w-[140px] flex-1 basis-[45%] p-inset" accessible accessibilityLabel={`${s.label}: ${s.value}`}>
+                  {body}
+                </Panel>
+              );
+            })}
+          </View>
+
+          <Panel className="p-inset">
+            <Text accessibilityRole="header" className="text-[14px] font-semibold">
+              My lessons today
+            </Text>
+            {lessons.problem && !lessons.data ? (
+              <Text className="pt-item text-[14px] text-muted-foreground">Today's lessons couldn't be loaded. Pull down to try again.</Text>
+            ) : !lessons.data ? (
+              <Text className="pt-item text-[14px] text-muted-foreground">Loading…</Text>
+            ) : rows.length === 0 ? (
+              <Text className="pt-item text-[14px] text-muted-foreground">
+                Nothing is timetabled for you today. You can still take a register for any class.
+              </Text>
+            ) : (
+              <View className="pt-stack">
+                {rows.map((l) => (
+                  <Pressable
+                    key={l.id}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${periodLabel(l.period)}, ${l.classCode}, ${l.subject}, ${l.submitted ? "register submitted" : "register to take"}`}
+                    onPress={() => router.push({ pathname: "/register/[classId]", params: { classId: l.classId, period: String(l.period), date } })}
+                    className="min-h-[48px] flex-row items-center gap-item active:opacity-60"
+                  >
+                    <Text className="w-[56px] text-[13px] font-semibold text-muted-foreground">{periodLabel(l.period)}</Text>
+                    <Text className="flex-1 text-[15px]" numberOfLines={1}>
+                      {l.classCode} · {l.subject}
+                    </Text>
+                    {l.submitted ? <Badge variant="success">Submitted</Badge> : <Badge variant="secondary">To take</Badge>}
+                  </Pressable>
+                ))}
+              </View>
+            )}
+          </Panel>
+
+          <Panel className="p-inset">
+            <Text accessibilityRole="header" className="text-[14px] font-semibold">
+              Inter-house leaderboard
+            </Text>
+            <View className="gap-stack pt-inset">
+              {(d?.houses ?? []).map((h, i) => (
+                <View key={h.house} className="flex-row items-center gap-stack">
+                  <Badge variant={i === 0 ? "default" : "secondary"}>{String(i + 1)}</Badge>
+                  <Text className="flex-1 text-[14px]" numberOfLines={1}>
+                    {h.house}
+                  </Text>
+                  <Text className="text-[14px] font-semibold">{h.points} pts</Text>
+                </View>
+              ))}
+              {d && d.houses.length === 0 ? (
+                <Text className="text-[14px] text-muted-foreground">
+                  No houses yet — set a house on student records and totals will appear here.
+                </Text>
+              ) : null}
+            </View>
+          </Panel>
+
+          <Panel className="p-inset">
+            <Text accessibilityRole="header" className="text-[14px] font-semibold">
+              Attendance today
+            </Text>
+            <View className="flex-row flex-wrap items-baseline gap-stack pt-inset">
+              <Text className="text-[30px] font-semibold leading-[36px]" style={{ fontVariant: ["tabular-nums"] }}>
+                {d ? String(d.presentToday) : "–"}
+              </Text>
+              <Text className="text-[16px] text-muted-foreground">of {d?.marksToday ?? 0} marks present</Text>
+            </View>
+            <Text className="pt-stack text-[14px] text-muted-foreground">Marks are counted as they are saved from class registers.</Text>
+          </Panel>
+        </View>
       )}
-    </Pressable>
+    </ScrollView>
   );
 }
 
 function FamilyHome({ me }: { me: GetMeOutput }) {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
+  const pad = useTabPadding();
   const c = useThemeColors();
   const only = me.pupilId ?? (me.children.length === 1 ? me.children[0]?.id : undefined);
+  const top = (
+    <>
+      <TopBar />
+      <PageHeader title={me.pupilId ? "My page" : "My children"} {...(me.fullName ? { subtitle: me.fullName } : {})} />
+    </>
+  );
 
-  if (only) return <PupilSummary pupilId={only} />;
-
-  if (me.children.length === 0) {
-    return (
-      <EmptyState
-        title="No pupil linked yet"
-        description="Ask the school office to link this account to a pupil, then sign in again."
-      />
-    );
-  }
+  if (only) return <PupilSummary pupilId={only} timetable={false} header={top} contentContainerStyle={pad} />;
 
   return (
     <FlatList<Child>
+      className="flex-1 bg-background"
       data={me.children}
       keyExtractor={(k) => k.id}
       contentInsetAdjustmentBehavior="automatic"
-      contentContainerStyle={{ ...readable, paddingBottom: insets.bottom + 32 }}
-      ItemSeparatorComponent={ChildLine}
+      contentContainerStyle={pad}
+      ListHeaderComponent={top}
+      ListEmptyComponent={
+        <EmptyState title="No pupil linked yet" description="Ask the school office to link this account to a pupil, then sign in again." />
+      }
       renderItem={({ item }) => (
         <Pressable
           accessibilityRole="button"
           onPress={() => router.push({ pathname: "/pupil/[pupilId]", params: { pupilId: item.id } })}
-          className="min-h-[64px] flex-row items-center gap-item px-margin py-item active:bg-secondary"
+          className="mx-inset mt-item min-h-[64px] flex-row items-center gap-item rounded-control border border-border bg-card p-inset active:border-primary"
         >
           <View className="flex-1 gap-inline">
-            <Text className="text-[17px] font-semibold">
+            <Text className="text-[16px] font-semibold">
               {item.firstName} {item.lastName}
             </Text>
-            {item.yearGroup ? <Text className="text-[15px] text-muted-foreground">{item.yearGroup}</Text> : null}
+            {item.yearGroup ? <Text className="text-[14px] text-muted-foreground">{item.yearGroup}</Text> : null}
           </View>
-          <SymbolView {...symbolProps("chevron.right")} size={18} tintColor={c.mutedForeground} />
+          <SymbolView {...symbolProps("chevron.right")} size={16} tintColor={c.mutedForeground} />
         </Pressable>
       )}
     />
   );
-}
-
-function ChildLine() {
-  return <RowLine inset={20} />;
 }
