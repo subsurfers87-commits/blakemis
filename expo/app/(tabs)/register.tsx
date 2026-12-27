@@ -48,7 +48,7 @@ export default function RegisterTab() {
     <ScrollView
       className="flex-1 bg-background"
       contentInsetAdjustmentBehavior="automatic"
-      contentContainerStyle={pad}
+      contentContainerStyle={{ ...pad, flexGrow: 1, paddingBottom: Number(pad.paddingBottom) - 20 }}
       refreshControl={<RefreshControl refreshing={classes.refreshing} onRefresh={classes.refresh} tintColor={c.primary} />}
     >
       <TopBar />
@@ -58,8 +58,8 @@ export default function RegisterTab() {
         {...(year ? { action: <BackToYears onPress={() => setYear(null)} /> } : {})}
       />
       {classes.data ? (
-        <View className="p-item">
-          <YearClassPicker classes={classes.data.classes} year={year} onYear={setYear} onPick={(k) => setClassId(k.id)} />
+        <View className="flex-1 p-item">
+          <YearClassPicker fill classes={classes.data.classes} year={year} onYear={setYear} onPick={(k) => setClassId(k.id)} />
         </View>
       ) : classes.problem ? (
         <ErrorState problem={classes.problem} what="the classes" onRetry={classes.reload} />

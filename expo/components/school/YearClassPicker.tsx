@@ -17,6 +17,7 @@ export function YearClassPicker({
   onYear,
   onPick,
   selectedId,
+  fill = false,
 }: {
   classes: SchoolClass[];
   /** The year group whose classes are showing, or null while choosing a year group. */
@@ -24,6 +25,8 @@ export function YearClassPicker({
   onYear: (year: string | null) => void;
   onPick: (group: SchoolClass) => void;
   selectedId?: string | null;
+  /** On a page of its own: the rows share the full height of the page, and scroll only when they cannot fit. */
+  fill?: boolean;
 }) {
   if (classes.length === 0) {
     return <Text className="text-[14px] text-muted-foreground">No classes have been set up yet. They are added on the BlakeMIS website.</Text>;
@@ -33,20 +36,34 @@ export function YearClassPicker({
     .sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true }));
 
   return (
-    <View className="gap-stack">
+    <View className={cn("gap-stack", fill && "flex-1")}>
       {year === null
         ? yearsOf(classes).map((y) => {
             const count = classes.filter((k) => yearOf(k) === y).length;
-            return <Tile key={y} kind="Year group" title={y} detail={count === 1 ? "1 class" : `${count} classes`} onPress={() => onYear(y)} />;
+            return <Tile key={y} kind="Year group" title={y} detail={count === 1 ? "1 class" : `${count} classes`} fill={fill} onPress={() => onYear(y)} />;
           })
         : inYear.map((k) => (
-            <Tile key={k.id} kind="Class" title={k.code} detail={k.subject} selected={k.id === selectedId} onPress={() => onPick(k)} />
+            <Tile key={k.id} kind="Class" title={k.code} detail={k.subject} selected={k.id === selectedId} fill={fill} onPress={() => onPick(k)} />
           ))}
     </View>
   );
 }
 
-function Tile({ kind, title, detail, selected = false, onPress }: { kind: string; title: string; detail: string; selected?: boolean; onPress: () => void }) {
+function Tile({
+  kind,
+  title,
+  detail,
+  selected = false,
+  fill,
+  onPress,
+}: {
+  kind: string;
+  title: string;
+  detail: string;
+  selected?: boolean;
+  fill: boolean;
+  onPress: () => void;
+}) {
   const c = useThemeColors();
   return (
     <Pressable
@@ -57,15 +74,16 @@ function Tile({ kind, title, detail, selected = false, onPress }: { kind: string
       className={cn(
         "min-h-[60px] w-full flex-row items-center gap-item rounded-control border px-inset py-stack active:border-primary active:bg-accent",
         selected ? "border-primary bg-accent" : "border-border bg-card",
+        fill && "flex-1",
       )}
     >
       <View className="flex-1">
         <Text className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{kind}</Text>
-        <Text className="text-[18px] font-semibold leading-[24px]" numberOfLines={1}>
+        <Text className={cn("font-semibold", fill ? "text-[26px] leading-[32px]" : "text-[18px] leading-[24px]")} numberOfLines={1}>
           {title}
         </Text>
       </View>
-      <Text className="text-[14px] text-muted-foreground" numberOfLines={1}>
+      <Text className={cn("text-muted-foreground", fill ? "text-[16px]" : "text-[14px]")} numberOfLines={1}>
         {detail}
       </Text>
       <SymbolView {...symbolProps("chevron.right")} size={16} tintColor={c.mutedForeground} />
