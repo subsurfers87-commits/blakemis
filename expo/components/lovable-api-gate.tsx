@@ -10,6 +10,7 @@ import {
   onUpdateAvailableChange,
   onUpdateRequiredChange,
 } from "../lib/lovable-api";
+import { useThemeColors } from "../lib/theme";
 
 export function LovableApiGate({ children }: { children: ReactNode }) {
   const [updateRequired, setUpdateRequired] = useState(isUpdateRequired);
@@ -18,6 +19,8 @@ export function LovableApiGate({ children }: { children: ReactNode }) {
   const [dismissed, setDismissed] = useState(false);
   const dark = useColorScheme() === "dark";
   const insets = useSafeAreaInsets();
+  // The app's own colors, so the update screen and notice match it.
+  const c = useThemeColors();
 
   useEffect(() => {
     const unsubscribeRequired = onUpdateRequiredChange(setUpdateRequired);
@@ -41,9 +44,9 @@ export function LovableApiGate({ children }: { children: ReactNode }) {
         {updateAvailable && !dismissed ? (
           <View
             accessibilityLiveRegion="polite"
-            style={[styles.notice, dark && styles.noticeDark, { paddingTop: insets.top + 12 }]}
+            style={[styles.notice, dark && styles.noticeDark, { paddingTop: insets.top + 12, backgroundColor: c.card }]}
           >
-            <Text style={[styles.noticeText, dark && styles.noticeTextDark]}>
+            <Text style={[styles.noticeText, dark && styles.noticeTextDark, { color: c.foreground }]}>
               A newer version of this app is available in the app store.
             </Text>
             <Pressable
@@ -53,7 +56,7 @@ export function LovableApiGate({ children }: { children: ReactNode }) {
               onPress={() => setDismissed(true)}
               style={styles.noticeButton}
             >
-              <Text style={[styles.noticeButtonText, dark && styles.noticeButtonTextDark]}>Dismiss</Text>
+              <Text style={[styles.noticeButtonText, dark && styles.noticeButtonTextDark, { color: c.primary }]}>Dismiss</Text>
             </Pressable>
           </View>
         ) : null}
@@ -63,11 +66,11 @@ export function LovableApiGate({ children }: { children: ReactNode }) {
   }
 
   return (
-    <View style={[styles.screen, dark && styles.screenDark]}>
-      <Text accessibilityRole="header" style={[styles.title, dark && styles.titleDark]}>
+    <View style={[styles.screen, dark && styles.screenDark, { backgroundColor: c.background }]}>
+      <Text accessibilityRole="header" style={[styles.title, dark && styles.titleDark, { color: c.foreground }]}>
         Update required
       </Text>
-      <Text style={[styles.body, dark && styles.bodyDark]}>
+      <Text style={[styles.body, dark && styles.bodyDark, { color: c.mutedForeground }]}>
         This version of the app is no longer supported. Install the latest version from the app store to continue.
       </Text>
     </View>

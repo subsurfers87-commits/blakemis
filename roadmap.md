@@ -25,6 +25,7 @@
 
 ## Phone app (iPhone and Android)
 - [x] Add the phone app and the shared connections to classes, registers and pupil pages.
-- [ ] Sign-in on the phone with existing school accounts (waits on the phone's sign-in files, which arrive at the start of the next message).
-- [ ] Phone screens: staff take and submit a lesson register; pupils and parents see points, attendance, detentions and timetable.
-- [ ] BlakeMIS gold look, logo as the app icon, and a check in Quick view.
+- [x] Sign-in on the phone with existing school accounts.
+- [x] Phone screens: staff take and submit a lesson register; pupils and parents see points, attendance, detentions and timetable.
+- [x] BlakeMIS gold look, logo as the app icon, and a check in Quick view.
+- [ ] Try the phone app on a real iPhone and Android phone, and signed in as a pupil and as a parent.
