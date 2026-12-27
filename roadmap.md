@@ -29,5 +29,7 @@
 - [x] Phone screens: staff take and submit a lesson register; pupils and parents see points, attendance, detentions and timetable.
 - [x] BlakeMIS gold look, logo as the app icon, and a check in Quick view.
 - [x] Phone app matches the website's mobile version: top bar, Home, Timetable, Register, Behaviour, Homework and Profile.
-- [ ] Phone app: pages reached from the website's Home page but not yet on the phone — Students, Detentions, First-day absence hub, Fire drill mode; and editing the timetable.
+- [ ] Phone app: pages reached from the website's Home page but not yet on the phone — Students, First-day absence hub, Fire drill mode; and editing the timetable.
 - [ ] Try the phone app on a real iPhone and Android phone, and signed in as a pupil and as a parent.
+- [x] Phone app: Register opens with year group then class; Timetable looks up a class or a student; detentions on the Behaviour page; tighter layout.
+- [x] Phone app: optional Face ID / fingerprint unlock, switched on from My profile (needs a phone rebuild; untested on a real phone).

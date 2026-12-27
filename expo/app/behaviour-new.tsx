@@ -1,21 +1,22 @@
 import { useRouter } from "expo-router";
-import { useEffect, useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
+import { useState } from "react";
+import { KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { SegmentedControl } from "@/components/native";
+import { DateField, SegmentedControl, Toggle } from "@/components/native";
+import { PupilSearch, type PupilMatch } from "@/components/school/PupilSearch";
 import { Field } from "@/components/school/Shell";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
-import { logBehaviour, searchPupils, type SearchPupilsOutput } from "@/lib/api.gen";
+import { issueDetention, logBehaviour } from "@/lib/api.gen";
 import { success } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
+import { isoDate } from "@/lib/school";
 import { keyboardScrollProps } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
-type Match = SearchPupilsOutput["pupils"][number];
 const TYPES = [
   { label: "Positive", value: "Positive" },
   { label: "Negative", value: "Negative" },
@@ -25,33 +26,15 @@ export default function LogBehaviourScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const toast = useToast();
-  const [query, setQuery] = useState("");
-  const [matches, setMatches] = useState<Match[] | null>(null);
-  const [pupil, setPupil] = useState<Match | null>(null);
+  const [pupil, setPupil] = useState<PupilMatch | null>(null);
   const [type, setType] = useState<"Positive" | "Negative">("Positive");
   const [points, setPoints] = useState("1");
   const [category, setCategory] = useState("");
   const [notes, setNotes] = useState("");
+  const [detention, setDetention] = useState(false);
+  const [detentionDay, setDetentionDay] = useState(() => new Date());
   const [saving, setSaving] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
-
-  useEffect(() => {
-    const words = query.trim();
-    if (pupil || words.length < 2) {
-      setMatches(null);
-      return;
-    }
-    let live = true;
-    const timer = setTimeout(() => {
-      searchPupils({ query: words })
-        .then((found) => live && setMatches(found.pupils))
-        .catch(() => live && setMatches([]));
-    }, 250);
-    return () => {
-      live = false;
-      clearTimeout(timer);
-    };
-  }, [query, pupil]);
 
   const amount = Number(points);
   const pointsOk = Number.isInteger(amount) && amount >= 1 && amount <= 20;
@@ -72,12 +55,27 @@ export default function LogBehaviourScreen() {
         ...(category.trim() ? { category: category.trim() } : {}),
         ...(notes.trim() ? { notes: notes.trim() } : {}),
       });
-      success();
-      toast.show({ message: "Behaviour event logged" });
-      router.back();
     } catch {
       setFailure("The event wasn't saved. Check your connection and try again.");
       setSaving(false);
+      return;
+    }
+    if (type !== "Negative" || !detention) {
+      success();
+      toast.show({ message: "Behaviour event logged" });
+      router.back();
+      return;
+    }
+    try {
+      const reason = (category.trim() || notes.trim()).slice(0, 200);
+      await issueDetention({ pupilId: pupil.id, date: isoDate(detentionDay), ...(reason ? { reason } : {}) });
+      success();
+      toast.show({ message: "Event logged and detention issued" });
+      router.back();
+    } catch {
+      // The event is saved, so saving again would log it twice.
+      toast.show({ message: "The event was logged, but the detention wasn't issued. Issue it from Detentions." });
+      router.back();
     }
   }
 
@@ -92,49 +90,7 @@ export default function LogBehaviourScreen() {
         <Text className="text-[14px] text-muted-foreground">Positive points add to the house total; negatives subtract.</Text>
 
         <Field label="Student">
-          {pupil ? (
-            <View className="min-h-[44px] flex-row items-center gap-item rounded-control border border-input bg-card pl-item">
-              <Text className="flex-1 text-[15px] font-medium" numberOfLines={1}>
-                {pupil.firstName} {pupil.lastName}
-                {pupil.yearGroup ? ` · ${pupil.yearGroup}` : ""}
-              </Text>
-              <Button
-                variant="ghost"
-                onPress={() => {
-                  setPupil(null);
-                  setQuery("");
-                }}
-              >
-                Change
-              </Button>
-            </View>
-          ) : (
-            <>
-              <Input
-                value={query}
-                onChangeText={setQuery}
-                placeholder="Search by name"
-                autoCapitalize="words"
-                autoCorrect={false}
-                accessibilityLabel="Search for a student by name"
-                className="border border-input bg-card"
-              />
-              {matches?.map((m) => (
-                <Pressable
-                  key={m.id}
-                  accessibilityRole="button"
-                  onPress={() => setPupil(m)}
-                  className="min-h-[44px] flex-row items-center gap-item rounded-control bg-muted px-item active:opacity-70"
-                >
-                  <Text className="flex-1 text-[15px]" numberOfLines={1}>
-                    {m.firstName} {m.lastName}
-                  </Text>
-                  {m.yearGroup ? <Text className="text-[13px] text-muted-foreground">{m.yearGroup}</Text> : null}
-                </Pressable>
-              ))}
-              {matches && matches.length === 0 ? <Text className="text-[14px] text-muted-foreground">No pupils match that name.</Text> : null}
-            </>
-          )}
+          <PupilSearch pupil={pupil} onChange={setPupil} />
         </Field>
 
         <Field label="Type">
@@ -174,6 +130,13 @@ export default function LogBehaviourScreen() {
             style={{ textAlignVertical: "top" }}
           />
         </Field>
+
+        {type === "Negative" ? (
+          <View className="rounded-control border border-input bg-card px-item py-inline">
+            <Toggle label="Also issue a detention" detail="After school" value={detention} onChange={setDetention} />
+            {detention ? <DateField label="Detention date" value={detentionDay} onChange={setDetentionDay} /> : null}
+          </View>
+        ) : null}
 
         {failure ? (
           <Text accessibilityLiveRegion="polite" className="text-[14px] text-destructive">

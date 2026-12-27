@@ -21,6 +21,7 @@ import { ReduceMotionSync, useEntranceReady } from "../lib/motion";
 import { MeProvider } from "../lib/me";
 import { useSession } from "../lib/supabase-auth";
 import { navigationThemes, useAppColorScheme, useThemeColors } from "../lib/theme";
+import { BiometricGate } from "../components/school/BiometricGate";
 import { ToastHost } from "../components/ui/Toast";
 
 // Only Quick view has a document; the phone's type check has no DOM types.
@@ -95,6 +96,7 @@ export default function RootLayout() {
                 <ExpandHost>
                   <LovableApiGate>
                     <MeProvider userId={session?.user.id ?? null}>
+                    <BiometricGate userId={session?.user.id ?? null}>
                     <Stack
                       screenOptions={{
                         headerShown: false,
@@ -110,6 +112,7 @@ export default function RootLayout() {
                         <Stack.Screen name="register/[classId]" options={{ headerShown: true, title: "Take Register" }} />
                         <Stack.Screen name="pupil/[pupilId]" options={{ headerShown: true, title: "Pupil" }} />
                         <Stack.Screen name="behaviour-new" options={{ headerShown: true, title: "Log behaviour event" }} />
+                        <Stack.Screen name="detention-new" options={{ headerShown: true, title: "Issue detention" }} />
                         <Stack.Screen name="homework-new" options={{ headerShown: true, title: "New assignment" }} />
                         <Stack.Screen name="homework/[id]" options={{ headerShown: true, title: "Homework" }} />
                         <Stack.Screen name="profile" options={{ headerShown: true, title: "My profile" }} />
@@ -118,6 +121,7 @@ export default function RootLayout() {
                         <Stack.Screen name="sign-in" />
                       </Stack.Protected>
                     </Stack>
+                    </BiometricGate>
                     </MeProvider>
                   </LovableApiGate>
                 </ExpandHost>

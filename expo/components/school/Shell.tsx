@@ -20,13 +20,13 @@ export function TopBar() {
   const c = useThemeColors();
   return (
     <View className="flex-row items-center gap-stack border-b border-border bg-card pl-inset pr-stack">
-      <Image source={require("../../assets/logo.png")} style={{ width: 28, height: 28 }} contentFit="contain" accessibilityLabel="BlakeMIS logo" />
+      <Image source={require("../../assets/logo.png")} style={{ width: 24, height: 24 }} contentFit="contain" accessibilityLabel="BlakeMIS logo" />
       <Text className="flex-1 text-[15px] font-semibold">BlakeMIS</Text>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="My profile"
         onPress={() => router.push("/profile")}
-        className="min-h-[48px] min-w-[44px] items-center justify-center active:opacity-60"
+        className="min-h-[44px] min-w-[44px] items-center justify-center active:opacity-60"
       >
         <SymbolView {...symbolProps("person.circle")} size={22} tintColor={c.foreground} />
       </Pressable>
@@ -34,7 +34,7 @@ export function TopBar() {
         accessibilityRole="button"
         accessibilityLabel="Sign out"
         onPress={() => void signOut()}
-        className="min-h-[48px] min-w-[44px] items-center justify-center active:opacity-60"
+        className="min-h-[44px] min-w-[44px] items-center justify-center active:opacity-60"
       >
         <SymbolView {...symbolProps("rectangle.portrait.and.arrow.right")} size={20} tintColor={c.foreground} />
       </Pressable>
@@ -45,12 +45,12 @@ export function TopBar() {
 /** A page's title band, as on the website. */
 export function PageHeader({ title, subtitle, action }: { title: string; subtitle?: string; action?: ReactNode }) {
   return (
-    <View className="flex-row flex-wrap items-center gap-item border-b border-border bg-card px-inset py-inset">
-      <View className="min-w-[160px] flex-1 gap-inline">
-        <Text accessibilityRole="header" className="text-[20px] font-semibold leading-[26px] tracking-tight">
+    <View className="flex-row flex-wrap items-center gap-stack border-b border-border bg-card px-inset py-item">
+      <View className="min-w-[140px] flex-1">
+        <Text accessibilityRole="header" className="text-[18px] font-semibold leading-[24px] tracking-tight">
           {title}
         </Text>
-        {subtitle ? <Text className="text-[14px] text-muted-foreground">{subtitle}</Text> : null}
+        {subtitle ? <Text className="text-[13px] text-muted-foreground">{subtitle}</Text> : null}
       </View>
       {action}
     </View>

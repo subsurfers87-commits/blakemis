@@ -62,6 +62,27 @@ export function createHomework(input: CreateHomeworkInput): Promise<CreateHomewo
   return api.post<CreateHomeworkOutput>(`/api/public/homework`, input);
 }
 
+export interface GetClassTimetableInput {
+  classId: string;
+}
+export interface GetClassTimetableOutput {
+  classCode: string;
+  subject: string;
+  slots: {
+    id: string;
+    dayOfWeek: number;
+    period: number;
+    classCode: string;
+    subject: string;
+    room: string | null;
+  }[];
+}
+/** One class's weekly lessons, for a caller who may see the class. */
+export function getClassTimetable(input: GetClassTimetableInput): Promise<GetClassTimetableOutput> {
+  const { classId, ...rest } = input;
+  return api.get<GetClassTimetableOutput>(`/api/public/classes/${encodeURIComponent(String(classId))}/timetable` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
+}
+
 export interface GetDashboardInput {
   date: string;
 }
@@ -203,6 +224,25 @@ export function getRegister(input: GetRegisterInput): Promise<GetRegisterOutput>
   return api.get<GetRegisterOutput>(`/api/public/registers/${encodeURIComponent(String(classId))}` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
 }
 
+export interface IssueDetentionInput {
+  pupilId: string;
+  date: string;
+  reason?: string;
+}
+export interface IssueDetentionOutput {
+  id: string;
+  pupilId: string;
+  pupilName: string;
+  yearGroup: string | null;
+  date: string;
+  status: "Pending" | "Attended" | "Failed to Attend" | "Late" | "Rescheduled" | "__unknown__";
+  reason: string | null;
+}
+/** Puts one pupil in an after-school detention on a day. Staff only. */
+export function issueDetention(input: IssueDetentionInput): Promise<IssueDetentionOutput> {
+  return api.post<IssueDetentionOutput>(`/api/public/detentions`, input).then((data) => _knownEnums(data, {"props":{"status":{"enum":["Pending","Attended","Failed to Attend","Late","Rescheduled"]}}}) as IssueDetentionOutput);
+}
+
 export interface ListBehaviourInput {
   pupilId?: string;
 }
@@ -241,6 +281,26 @@ export interface ListClassesOutput {
 /** Classes the caller may see, their own first. */
 export function listClasses(): Promise<ListClassesOutput> {
   return api.get<ListClassesOutput>(`/api/public/classes`);
+}
+
+export interface ListDetentionsInput {
+  date?: string;
+  pupilId?: string;
+}
+export interface ListDetentionsOutput {
+  detentions: {
+    id: string;
+    pupilId: string;
+    pupilName: string;
+    yearGroup: string | null;
+    date: string;
+    status: "Pending" | "Attended" | "Failed to Attend" | "Late" | "Rescheduled" | "__unknown__";
+    reason: string | null;
+  }[];
+}
+/** After-school detentions the caller may see, for one day or one pupil, newest first. */
+export function listDetentions(input: ListDetentionsInput = {}): Promise<ListDetentionsOutput> {
+  return api.get<ListDetentionsOutput>(`/api/public/detentions` + "?input=" + encodeURIComponent(JSON.stringify(input))).then((data) => _knownEnums(data, {"props":{"detentions":{"items":{"props":{"status":{"enum":["Pending","Attended","Failed to Attend","Late","Rescheduled"]}}}}}}) as ListDetentionsOutput);
 }
 
 export interface ListHomeworkInput {
@@ -385,6 +445,25 @@ export interface SearchPupilsOutput {
 /** Up to 20 pupils the caller may see whose name matches the words typed. */
 export function searchPupils(input: SearchPupilsInput): Promise<SearchPupilsOutput> {
   return api.get<SearchPupilsOutput>(`/api/public/pupil-search` + "?input=" + encodeURIComponent(JSON.stringify(input)));
+}
+
+export interface SetDetentionStatusInput {
+  id: string;
+  status: "Pending" | "Attended" | "Failed to Attend" | "Late" | "Rescheduled";
+}
+export interface SetDetentionStatusOutput {
+  id: string;
+  pupilId: string;
+  pupilName: string;
+  yearGroup: string | null;
+  date: string;
+  status: "Pending" | "Attended" | "Failed to Attend" | "Late" | "Rescheduled" | "__unknown__";
+  reason: string | null;
+}
+/** Records whether a pupil attended a detention. Staff only. */
+export function setDetentionStatus(input: SetDetentionStatusInput): Promise<SetDetentionStatusOutput> {
+  const { id, ...rest } = input;
+  return api.patch<SetDetentionStatusOutput>(`/api/public/detentions/${encodeURIComponent(String(id))}`, rest).then((data) => _knownEnums(data, {"props":{"status":{"enum":["Pending","Attended","Failed to Attend","Late","Rescheduled"]}}}) as SetDetentionStatusOutput);
 }
 
 export interface UpdateProfileInput {

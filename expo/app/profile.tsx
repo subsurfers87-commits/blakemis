@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { Toggle } from "@/components/native";
 import { Badge, Field, Panel } from "@/components/school/Shell";
 import { ErrorState, SkeletonRows } from "@/components/school/States";
 import { Button } from "@/components/ui/Button";
@@ -10,10 +11,11 @@ import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import { changePassword } from "@/lib/account";
 import { getProfile, updateProfile } from "@/lib/api.gen";
+import { askBiometric, biometricLockOn, biometricSupport, setBiometricLock, type BiometricSupport } from "@/lib/biometrics";
 import { readable } from "@/lib/layout";
 import { useMe } from "@/lib/me";
 import { keyboardScrollProps } from "@/lib/motion";
-import { signOut } from "@/lib/supabase-auth";
+import { signOut, useSession } from "@/lib/supabase-auth";
 import { useLoad } from "@/lib/use-load";
 import { cn } from "@/lib/utils";
 
@@ -29,6 +31,34 @@ export default function ProfileScreen() {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState<"profile" | "password" | null>(null);
   const [failure, setFailure] = useState<{ where: "profile" | "password"; text: string } | null>(null);
+
+  const userId = useSession().session?.user.id ?? null;
+  const [support, setSupport] = useState<BiometricSupport | null>(null);
+  const [lockOn, setLockOn] = useState(false);
+
+  useEffect(() => {
+    let live = true;
+    void biometricSupport().then((s) => live && setSupport(s));
+    if (userId) void biometricLockOn(userId).then((on) => live && setLockOn(on));
+    return () => {
+      live = false;
+    };
+  }, [userId]);
+
+  async function changeLock(on: boolean) {
+    if (!userId) return;
+    // Switching it on asks once, so nobody is locked behind a prompt that doesn't work for them.
+    if (on && !(await askBiometric())) {
+      toast.show({ message: "Unlock wasn't switched on because the check didn't pass." });
+      return;
+    }
+    try {
+      await setBiometricLock(userId, on);
+      setLockOn(on);
+    } catch {
+      toast.show({ message: "That setting couldn't be saved on this phone." });
+    }
+  }
 
   useEffect(() => {
     if (!profile.data) return;
@@ -135,6 +165,20 @@ export default function ProfileScreen() {
             </Panel>
           </>
         )}
+        <Panel className="gap-inline px-inset py-item">
+          <Toggle
+            label="Face or fingerprint unlock"
+            detail="Ask when the app opens, and after 5 minutes away"
+            value={lockOn}
+            onChange={(on) => void changeLock(on)}
+            disabled={support !== "ready" || !userId}
+          />
+          {support === "not-set-up" ? (
+            <Text className="text-[13px] text-muted-foreground">Set up Face ID or a fingerprint in this phone's settings first.</Text>
+          ) : support === "unavailable" ? (
+            <Text className="text-[13px] text-muted-foreground">Not available here. It works in the app installed on an iPhone or Android phone.</Text>
+          ) : null}
+        </Panel>
         <Button variant="tinted" onPress={() => void signOut()}>
           Sign out
         </Button>

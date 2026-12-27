@@ -66,3 +66,15 @@ export function longDate(iso: string): string {
   const date = new Date(y ?? 1970, (m ?? 1) - 1, d ?? 1);
   return `${WEEKDAYS[date.getDay()]} ${date.getDate()} ${MONTHS[date.getMonth()]}`;
 }
+
+/** The year group a class belongs to, read from its year group or the number its code starts with, as the website does. */
+export function yearOf(group: { yearGroup: string | null; code: string }): string {
+  const n = (group.yearGroup ?? "").match(/\d+/)?.[0] ?? group.code.match(/^\D*(\d{1,2})/)?.[1];
+  return n ? `Year ${Number(n)}` : "Other";
+}
+
+/** The year groups that have classes, youngest first, with "Other" last. */
+export function yearsOf(groups: { yearGroup: string | null; code: string }[]): string[] {
+  const rank = (year: string) => (year === "Other" ? Number.MAX_SAFE_INTEGER : Number(year.slice(5)));
+  return [...new Set(groups.map(yearOf))].sort((a, b) => rank(a) - rank(b));
+}

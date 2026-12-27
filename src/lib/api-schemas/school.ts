@@ -103,3 +103,16 @@ export const HomeworkPupilDto = z.object({
   grade: z.number().nullable(),
   feedback: z.string().nullable(),
 });
+
+export const DetentionStatus = z.enum(["Pending", "Attended", "Failed to Attend", "Late", "Rescheduled"]);
+
+/** An after-school detention; the school runs no other kind. */
+export const DetentionDto = z.object({
+  id: z.uuid(),
+  pupilId: z.uuid(),
+  pupilName: z.string(),
+  yearGroup: z.string().nullable(),
+  date: IsoDate,
+  status: DetentionStatus,
+  reason: z.string().nullable(),
+});

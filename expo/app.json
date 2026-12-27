@@ -29,7 +29,13 @@
       "expo-web-browser",
       "expo-image",
       "expo-font",
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Allow BlakeMIS to use Face ID to unlock the app."
+        }
+      ]
     ],
     "android": {
       "package": "app.blakemis.k9bvt6"

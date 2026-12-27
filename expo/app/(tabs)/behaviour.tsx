@@ -1,7 +1,9 @@
 import { useRouter } from "expo-router";
+import { useState } from "react";
 import { FlatList, RefreshControl, View } from "react-native";
 
-import { EmptyState } from "@/components/native";
+import { EmptyState, SegmentedControl } from "@/components/native";
+import { DetentionList } from "@/components/school/DetentionList";
 import { Badge, PageHeader, Panel, TopBar } from "@/components/school/Shell";
 import { ErrorState, SkeletonRows } from "@/components/school/States";
 import { ChildPicker, useTabPadding } from "@/components/school/TabScreen";
@@ -9,6 +11,7 @@ import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
 import { listBehaviour, type ListBehaviourOutput } from "@/lib/api.gen";
 import { useMe } from "@/lib/me";
+import { isoDate } from "@/lib/school";
 import { useThemeColors } from "@/lib/theme";
 import { useLoad } from "@/lib/use-load";
 
@@ -16,6 +19,12 @@ type Event = ListBehaviourOutput["events"][number];
 
 const when = (iso: string) =>
   new Date(iso).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+
+const VIEWS = [
+  { label: "Conduct", value: "conduct" },
+  { label: "Detentions", value: "detentions" },
+] as const;
+type Viewing = (typeof VIEWS)[number]["value"];
 
 export default function BehaviourTab() {
   const router = useRouter();
@@ -29,6 +38,33 @@ export default function BehaviourTab() {
     { onFocus: true },
   );
   const houses = log.data?.houses ?? [];
+  const [viewing, setViewing] = useState<Viewing>("conduct");
+  const conduct = viewing === "conduct";
+
+  const head = (
+    <View>
+      <TopBar />
+      <PageHeader
+        title="Behaviour"
+        subtitle={conduct ? (staff ? "Conduct log and inter-house leaderboard" : "Praise points and incidents") : "After-school detentions"}
+        {...(staff
+          ? {
+              action: conduct ? (
+                <Button onPress={() => router.push("/behaviour-new")}>Log event</Button>
+              ) : (
+                <Button onPress={() => router.push({ pathname: "/detention-new", params: { date: isoDate(new Date()) } })}>Issue detention</Button>
+              ),
+            }
+          : {})}
+      />
+      <View className="px-item pt-item">
+        <SegmentedControl options={[...VIEWS]} value={viewing} onChange={setViewing} />
+      </View>
+      <ChildPicker />
+    </View>
+  );
+
+  if (!conduct) return <DetentionList staff={staff} pupilId={pupilId} header={head} contentStyle={pad} />;
 
   return (
     <FlatList<Event>
@@ -40,25 +76,19 @@ export default function BehaviourTab() {
       refreshControl={<RefreshControl refreshing={log.refreshing} onRefresh={log.refresh} tintColor={c.primary} />}
       ListHeaderComponent={
         <View>
-          <TopBar />
-          <PageHeader
-            title="Behaviour"
-            subtitle={staff ? "Conduct log and inter-house leaderboard" : "Praise points and incidents"}
-            {...(staff ? { action: <Button onPress={() => router.push("/behaviour-new")}>Log event</Button> } : {})}
-          />
-          <ChildPicker />
+          {head}
           {staff && log.data ? (
             houses.length > 0 ? (
-              <View className="flex-row flex-wrap gap-item p-inset pb-0">
+              <View className="flex-row flex-wrap gap-stack px-item pt-item">
                 {houses.map((h, i) => (
-                  <Panel key={h.house} className="min-w-[140px] flex-1 basis-[45%] p-inset" accessible accessibilityLabel={`${h.house}: ${h.points} house points`}>
+                  <Panel key={h.house} className="min-w-[140px] flex-1 basis-[45%] p-item" accessible accessibilityLabel={`${h.house}: ${h.points} house points`}>
                     <View className="flex-row items-center gap-stack">
                       <Text className="flex-1 text-[14px] font-medium" numberOfLines={1}>
                         {h.house}
                       </Text>
                       <Badge variant={i === 0 ? "default" : "secondary"}>{`#${i + 1}`}</Badge>
                     </View>
-                    <Text className="pt-stack text-[24px] font-semibold leading-[30px]" style={{ fontVariant: ["tabular-nums"] }}>
+                    <Text className="pt-inline text-[22px] font-semibold leading-[28px]" style={{ fontVariant: ["tabular-nums"] }}>
                       {h.points}
                     </Text>
                     <Text className="text-[12px] text-muted-foreground">house points</Text>
@@ -78,7 +108,7 @@ export default function BehaviourTab() {
         const positive = item.type === "Positive";
         const kind = item.type === "__unknown__" ? "Other" : item.type;
         return (
-          <Panel className="mx-inset mt-item gap-inline p-inset">
+          <Panel className="mx-item mt-stack gap-inline p-item">
             <View className="flex-row items-center gap-stack">
               <Text className="flex-1 text-[15px] font-semibold" numberOfLines={1}>
                 {item.pupilName || "—"}

@@ -67,16 +67,16 @@ function StaffHome({ firstName }: { firstName: string }) {
       {school.problem && !d ? (
         <ErrorState problem={school.problem} what="today's figures" onRetry={school.reload} />
       ) : (
-        <View className="gap-inset p-inset">
-          <View className="flex-row flex-wrap gap-item">
+        <View className="gap-item p-item">
+          <View className="flex-row flex-wrap gap-stack">
             {stats.map((s) => {
               const body = (
                 <>
                   <View className="flex-row items-start gap-stack">
-                    <Text className="flex-1 text-[12px] font-medium uppercase tracking-wide text-muted-foreground">{s.label}</Text>
+                    <Text className="flex-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{s.label}</Text>
                     <SymbolView {...symbolProps(s.icon)} size={16} tintColor={c.primary} />
                   </View>
-                  <Text className="pt-stack text-[24px] font-semibold leading-[30px]" style={{ fontVariant: ["tabular-nums"] }}>
+                  <Text className="pt-inline text-[22px] font-semibold leading-[28px]" style={{ fontVariant: ["tabular-nums"] }}>
                     {d ? String(s.value) : "–"}
                   </Text>
                 </>
@@ -87,19 +87,19 @@ function StaffHome({ firstName }: { firstName: string }) {
                   accessibilityRole="button"
                   accessibilityLabel={`${s.label}: ${s.value}`}
                   onPress={s.onPress}
-                  className="min-w-[140px] flex-1 basis-[45%] rounded-control border border-border bg-card p-inset active:border-primary"
+                  className="min-w-[140px] flex-1 basis-[45%] rounded-control border border-border bg-card p-item active:border-primary"
                 >
                   {body}
                 </Pressable>
               ) : (
-                <Panel key={s.label} className="min-w-[140px] flex-1 basis-[45%] p-inset" accessible accessibilityLabel={`${s.label}: ${s.value}`}>
+                <Panel key={s.label} className="min-w-[140px] flex-1 basis-[45%] p-item" accessible accessibilityLabel={`${s.label}: ${s.value}`}>
                   {body}
                 </Panel>
               );
             })}
           </View>
 
-          <Panel className="p-inset">
+          <Panel className="p-item">
             <Text accessibilityRole="header" className="text-[14px] font-semibold">
               My lessons today
             </Text>
@@ -132,11 +132,11 @@ function StaffHome({ firstName }: { firstName: string }) {
             )}
           </Panel>
 
-          <Panel className="p-inset">
+          <Panel className="p-item">
             <Text accessibilityRole="header" className="text-[14px] font-semibold">
               Inter-house leaderboard
             </Text>
-            <View className="gap-stack pt-inset">
+            <View className="gap-stack pt-item">
               {(d?.houses ?? []).map((h, i) => (
                 <View key={h.house} className="flex-row items-center gap-stack">
                   <Badge variant={i === 0 ? "default" : "secondary"}>{String(i + 1)}</Badge>
@@ -154,11 +154,11 @@ function StaffHome({ firstName }: { firstName: string }) {
             </View>
           </Panel>
 
-          <Panel className="p-inset">
+          <Panel className="p-item">
             <Text accessibilityRole="header" className="text-[14px] font-semibold">
               Attendance today
             </Text>
-            <View className="flex-row flex-wrap items-baseline gap-stack pt-inset">
+            <View className="flex-row flex-wrap items-baseline gap-stack pt-stack">
               <Text className="text-[30px] font-semibold leading-[36px]" style={{ fontVariant: ["tabular-nums"] }}>
                 {d ? String(d.presentToday) : "–"}
               </Text>

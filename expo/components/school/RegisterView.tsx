@@ -17,6 +17,7 @@ import { cn } from "@/lib/utils";
 import { BottomSheet, SheetOption } from "./BottomSheet";
 import { Badge, Panel, SelectButton } from "./Shell";
 import { ErrorState, SkeletonRows } from "./States";
+import { BackToYears, YearClassPicker } from "./YearClassPicker";
 
 type Pupil = GetRegisterOutput["pupils"][number];
 type Marks = Record<string, MarkCode>;
@@ -46,6 +47,7 @@ export function RegisterView({
   date,
   onClassChange,
   onPeriodChange,
+  onChooseClass,
   header,
   contentStyle,
   dock,
@@ -55,6 +57,8 @@ export function RegisterView({
   date: string;
   onClassChange: (id: string) => void;
   onPeriodChange: (period: number) => void;
+  /** Where the class is chosen elsewhere, such as on the Register tab: called instead of opening the class sheet. */
+  onChooseClass?: () => void;
   /** Sits above the register and scrolls with it. */
   header?: ReactNode;
   contentStyle: ViewStyle;
@@ -77,6 +81,7 @@ export function RegisterView({
   const [sheet, setSheet] = useState<"class" | "period" | "all" | "other" | null>(null);
   const [pickingId, setPickingId] = useState<string | null>(null);
   const [infoId, setInfoId] = useState<string | null>(null);
+  const [sheetYear, setSheetYear] = useState<string | null>(null);
 
   useEffect(() => {
     const next: Marks = {};
@@ -169,15 +174,15 @@ export function RegisterView({
   const top = (
     <View>
       {header}
-      <View className="gap-item border-b border-border bg-card px-inset py-inset">
+      <View className="gap-stack border-b border-border bg-card px-inset py-item">
         <View className="gap-inline">
-          <Text accessibilityRole="header" className="text-[20px] font-semibold leading-[26px] tracking-tight">
+          <Text accessibilityRole="header" className="text-[18px] font-semibold leading-[24px] tracking-tight">
             Take Register
           </Text>
           <Text className="text-[14px] text-muted-foreground">{longDate(date)}</Text>
         </View>
         <View className="flex-row gap-stack">
-          <SelectButton label="Class" value={classCode} placeholder="Class" onPress={() => setSheet("class")} />
+          <SelectButton label="Class" value={classCode} placeholder="Class" onPress={() => (onChooseClass ? onChooseClass() : setSheet("class"))} />
           <SelectButton label="Period" value={periodLabel(period)} placeholder="Period" onPress={() => setSheet("period")} />
         </View>
       </View>
@@ -190,7 +195,7 @@ export function RegisterView({
             ["Room", room || "—"],
           ] as const
         ).map(([label, value], i) => (
-          <View key={label} className={cn("min-h-[44px] flex-row items-center gap-item px-inset py-stack", i > 0 && "border-t border-border")}>
+          <View key={label} className={cn("min-h-[36px] flex-row items-center gap-item px-inset py-inline", i > 0 && "border-t border-border")}>
             <Text className="text-[14px] text-muted-foreground">{label}</Text>
             <Text className="flex-1 text-right text-[14px] font-medium" numberOfLines={1}>
               {value}
@@ -199,7 +204,7 @@ export function RegisterView({
         ))}
       </View>
 
-      <View className="flex-row gap-stack p-inset">
+      <View className="flex-row gap-stack px-inset py-item">
         {(
           [
             ["Present", counts.present, "text-success"],
@@ -207,7 +212,7 @@ export function RegisterView({
             ["Other", counts.other, "text-info"],
           ] as const
         ).map(([label, n, tone]) => (
-          <Panel key={label} className="flex-1 items-center p-item" accessible accessibilityLabel={`${label}: ${n} of ${total}`}>
+          <Panel key={label} className="flex-1 items-center px-stack py-stack" accessible accessibilityLabel={`${label}: ${n} of ${total}`}>
             <View className="flex-row items-baseline">
               <Text className={cn("text-[24px] font-semibold leading-[30px]", tone)} style={{ fontVariant: ["tabular-nums"] }}>
                 {n}
@@ -328,20 +333,25 @@ export function RegisterView({
         </View>
       ) : null}
 
-      <BottomSheet open={sheet === "class"} onClose={() => setSheet(null)} title="Class">
+      <BottomSheet open={sheet === "class"} onClose={() => setSheet(null)} title={sheetYear ? `${sheetYear} — choose a class` : "Choose a year group"}>
         {classes.problem ? <ErrorState problem={classes.problem} what="the classes" onRetry={classes.reload} /> : null}
-        {classList.map((k) => (
-          <SheetOption
-            key={k.id}
-            label={`${k.code} · ${k.subject}`}
-            onPress={() => {
+        {sheetYear ? (
+          <View className="flex-row">
+            <BackToYears onPress={() => setSheetYear(null)} />
+          </View>
+        ) : null}
+        {classes.data ? (
+          <YearClassPicker
+            classes={classList}
+            year={sheetYear}
+            onYear={setSheetYear}
+            selectedId={classId}
+            onPick={(k) => {
               setSheet(null);
               onClassChange(k.id);
             }}
-            {...(k.id === classId ? { selectedClassName: "bg-primary", selectedTextClassName: "text-primary-foreground" } : {})}
           />
-        ))}
-        {classes.data && classList.length === 0 ? <Text className="text-[15px] text-muted-foreground">No classes have been set up yet.</Text> : null}
+        ) : null}
       </BottomSheet>
 
       <BottomSheet open={sheet === "period"} onClose={() => setSheet(null)} title="Period">
