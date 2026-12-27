@@ -1777,7 +1777,7 @@
     "src/routes/api/public/classes.ts": "sha256:272a2991b64df2764d1f1a2d0a7869688fcdd58dfbc9dad5c3033f8711877db4",
     "src/routes/api/public/dashboard.ts": "sha256:a4df71a60227822774c82e0ac84da1a0bb76622b755fc8891c46f2dfb69a6458",
     "src/routes/api/public/homework.$id.ts": "sha256:f5c1b031e61ef308cdadf104b031276e7816bdbdcb9d843d682cc7abc52c55c8",
-    "src/routes/api/public/homework.ts": "sha256:68bf707fb0b18f641250a3b8fbbddf4dd33fdfecffc241eb5de006c7a736681f",
+    "src/routes/api/public/homework.ts": "sha256:f9c0bdfe02292f8360d2e5b838304c47020b6cdd79dca3972a48177b26ce0aaf",
     "src/routes/api/public/lessons.ts": "sha256:058d50dcf7f619e69bea8d6bb627636eb2cfb710b96a659cb884d2a199acba5b",
     "src/routes/api/public/me.ts": "sha256:f044365d92978c22a8a66be46829d89169c8f23b6d60fe85f847e6a3f38217a2",
     "src/routes/api/public/profile.ts": "sha256:910cb03db67d90e441bbb9ca2993267352f8bf69220f994b2375d9af1ae4c535",

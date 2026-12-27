@@ -79,7 +79,7 @@ export function FloatingTabBar({
           right: 0,
           bottom: BAR_GAP + insets.bottom,
           alignItems: "center",
-          paddingHorizontal: 20,
+          paddingHorizontal: routes.length > 4 ? 12 : 20,
         }}
       >
         <View
@@ -131,9 +131,10 @@ export function FloatingTabBar({
                   accessibilityLabel={options.tabBarAccessibilityLabel ?? label}
                   onPress={onPress}
                   style={{
-                    minWidth: 76,
+                    // Five tabs fit a phone's width only with narrower items.
+                    minWidth: routes.length > 4 ? 62 : 76,
                     minHeight: 44,
-                    paddingHorizontal: 14,
+                    paddingHorizontal: routes.length > 4 ? 4 : 14,
                     borderRadius: (BAR_HEIGHT - 8) / 2,
                     alignItems: "center",
                     justifyContent: "center",
