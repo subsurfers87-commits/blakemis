@@ -66,7 +66,6 @@ function AuthPage() {
                 id="email"
                 autoCapitalize="none"
                 autoCorrect="off"
-                placeholder="e.g. elijahd"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
